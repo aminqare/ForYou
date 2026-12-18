@@ -1,4 +1,4 @@
-import { bouquetMesh } from './flowers.js?v=4';
+import { bouquetMesh } from './flowers.js?v=7';
 
 const sceneVertex = `
 attribute vec3 position;
@@ -6,6 +6,7 @@ attribute vec3 normal;
 attribute vec3 pigment;
 attribute vec3 pivot;
 attribute float motion;
+attribute vec4 growth;
 uniform vec2 turn;
 uniform float aspect;
 uniform float approach;
@@ -20,6 +21,10 @@ mat2 rotate(float angle) {
   float c = cos(angle);
   float s = sin(angle);
   return mat2(c, s, -s, c);
+}
+
+vec3 hinge(vec3 v, vec3 axis, float angle) {
+  return v * cos(angle) + cross(axis, v) * sin(angle) + axis * dot(axis, v) * (1. - cos(angle));
 }
 
 void main() {
@@ -49,35 +54,61 @@ void main() {
     point = point * (.46 + visibility * .54) + mix(rising, drifting, settle);
     glow = duringRise * .36;
   } else if (motion > 3.9 && motion < 4.7) {
-    float progress = smoothstep(.10, 2.13, time);
+    float progress = smoothstep(.16, 2.31, time);
     float paperY = motion < 4.15 ? (position.y - pivot.y) / 2.66 : (pivot.y - position.y) / .61;
     float seam = progress * 1.25 - paperY - .08 * sin(atan(point.x, point.z) * 13. + paperY * 32.) * (1. - progress);
     visibility = smoothstep(0., .105, seam);
     glow = .68 * exp(-abs(seam - .06) * 17.) * (1. - progress);
     point.xz *= mix(.54, 1., progress);
   } else if (motion > 4.7) {
-    float sewing = smoothstep(2.58, 3.94, time);
+    float sewing = smoothstep(2.05, 3.51, time);
     point = pivot + (point - pivot) * vec3(sewing, .26 + .74 * sewing, .6 + .4 * sewing);
     visibility = sewing;
     glow = sewing * (1. - sewing) * .78;
   } else {
     float delay = abs(motion) - 1.;
-    float land = smoothstep(.72 + delay * .51, 2.48 + delay * .65, time);
-    visibility = smoothstep(0., .22, land);
+    float rise = smoothstep(.72 + delay * .29, 2.87 + delay * .44, time);
+    visibility = smoothstep(.025, .24, rise);
+
     if (motion > .5) {
-      float opening = smoothstep(2.50 + delay * .56, 4.13 + delay * .54, time);
-      opening *= 1. - smoothstep(4.7, 5.9, time) * .034 * (1. + sin(time * 1.9 + motion));
-      point = position - pivot;
-      point.xy *= mix(.21, 1., opening);
-      point.z += length(point.xy) * (1.08 - 1.08 * opening);
-      point += pivot;
-      glow = opening * (1. - opening) * .42;
+      float organ = growth.w;
+      vec3 forward = growth.xyz;
+      vec3 local = position - pivot;
+      float start = 2.52 + delay * .82;
+      float finish = 3.91 + delay * .86;
+      if (organ < 6.5) {
+        float beat = floor((organ - 1.) * .5) * .075 + mod(organ - 1., 2.) * .20;
+        float opening = smoothstep(start + beat, finish + beat, time);
+        float curl = 1.43 * (1. - opening) - .13 * sin(opening * 3.14159) * opening;
+        vec3 radius = local - forward * dot(forward, local);
+        vec3 axis = normalize(cross(radius, forward));
+        vec3 neck = normalize(radius) * .054 * (1. - opening);
+        point = pivot + neck + hinge(local - neck, axis, curl);
+        direction = hinge(normal, axis, curl);
+        glow = .30 * sin(opening * 3.14159) * smoothstep(.11, .49, length(radius));
+      } else if (organ < 8.5) {
+        float opening = smoothstep(start + .57, finish + .34, time);
+        float lengthwise = dot(forward, local);
+        vec3 radius = local - forward * lengthwise;
+        point = pivot + forward * lengthwise * mix(.44, 1., opening) + radius * mix(.25, 1., opening);
+        glow = .72 * sin(opening * 3.14159);
+      } else {
+        float release = start + .64 + (organ - 9.) * .87;
+        float flight = clamp((time - release) / 1.57, 0., 1.);
+        float pulse = smoothstep(0., .25, flight) * (1. - smoothstep(.61, 1., flight));
+        point += forward * (.66 * flight) + vec3(.033 * sin(flight * 12. + organ * 21.), .28 * flight, .08 * flight);
+        visibility *= pulse;
+        glow = pulse * .81;
+      }
     }
-    float incoming = 1. - land;
-    point.y += 3.61 * incoming - .055 * sin(land * 6.28);
-    point.x += incoming * (.46 * sin(motion * motion * 7. + land * 5.));
-    point.z += incoming * .52;
-    point.xz += .038 * smoothstep(-1.48, 1.6, position.y) * vec2(sin(time * 1.2 + pivot.x), cos(time + pivot.z));
+
+    // Stems and heads grow together from the knot, sharing the same transform.
+    float yaw = (1. - rise) * (.40 + .16 * sin(delay * 7.));
+    mat2 rising = rotate(yaw);
+    point.xz = rising * point.xz * mix(.30, 1., rise);
+    point.y = -1.49 + (point.y + 1.49) * mix(.14, 1., rise);
+    direction.xz = rising * direction.xz;
+    point.xz += .045 * smoothstep(-1.48, 1.6, position.y) * vec2(sin(time * 1.24 + pivot.x), cos(time * .93 + pivot.z));
   }
 
   point.xz = rotate(motion > 7.0 ? turn.x * .18 : turn.x) * point.xz;
@@ -91,8 +122,9 @@ void main() {
   material = pigment;
   lightNormal = direction;
   float distance = 7.8 + .74 * (1. - smoothstep(.15, 4.5, time)) - .58 * approach - point.z;
-  float lens = 3.12;
-  gl_Position = vec4(point.x * lens / aspect, (point.y + .01) * lens, distance * 1.01 - .4, distance);
+  float lens = 3.12 + .26 * (1. - smoothstep(.25, 4.6, time));
+  float crane = .52 * (1. - smoothstep(.15, 3.6, time));
+  gl_Position = vec4(point.x * lens / aspect, (point.y + .01 + crane) * lens, distance * 1.01 - .4, distance);
 }`;
 
 const sceneFragment = `
@@ -113,7 +145,7 @@ void main() {
   float spot = 1.15 - .17 * length(world.xy * vec2(.65, .42) - vec2(-.24, .46));
   float shaft = smoothstep(-.52, .69, sin(world.x * 2.1 + world.y * 1.5 - world.z * .5 + .65 * sin(time * .61)));
   vec3 light = vec3(.51, .47, .41) + spot * (direct * vec3(.82, .78, .72) + rim * vec3(.25, .20, .16));
-  vec3 illuminated = material * light * (.80 + .26 * shaft) + vec3(.96, .60, .26) * (sheen * .22 + glow);
+  vec3 illuminated = material * light * (.80 + .26 * shaft) + vec3(1., .73, .33) * (sheen * .22 + glow);
   float depth = clamp(.58 + world.z * .105, .24, .94);
   gl_FragColor = vec4(illuminated * (.67 + .33 * visibility), depth);
 }`;
@@ -209,13 +241,14 @@ export function renderBouquet(canvas) {
   const scene = program(gl, sceneVertex, sceneFragment);
   const screen = program(gl, screenVertex, screenFragment);
   const vertices = bouquetMesh();
-  const stride = 13;
+  const stride = 17;
   const mesh = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-  const attributes = ['position', 'normal', 'pigment', 'pivot', 'motion'].map((name, i) => ({
-    location: gl.getAttribLocation(scene, name), count: i === 4 ? 1 : 3, offset: i * 12,
-  }));
+  const attributes = [
+    ['position', 3, 0], ['normal', 3, 3], ['pigment', 3, 6], ['pivot', 3, 9],
+    ['motion', 1, 12], ['growth', 4, 13],
+  ].map(([name, count, offset]) => ({ location: gl.getAttribLocation(scene, name), count, offset: offset * 4 }));
   const sceneUniforms = Object.fromEntries(['turn', 'aspect', 'time', 'approach'].map(name => [name, gl.getUniformLocation(scene, name)]));
 
   const quad = gl.createBuffer();

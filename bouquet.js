@@ -1,5 +1,5 @@
-import { renderBouquet } from './renderer.js?v=6';
-import { createSky } from './sky.js?v=6';
+import { renderBouquet } from './renderer.js?v=7';
+import { createSky } from './sky.js?v=7';
 
 const canvas = document.querySelector('#artwork canvas');
 const skyCanvas = document.querySelector('#sky');
@@ -18,6 +18,7 @@ const replay = document.querySelector('#replay');
 openNote.hidden = false;
 openNote.addEventListener('click', () => dialog.showModal());
 
+const bloomReady = 6.15;
 const rest = { angle: 0, pitch: .25, time: 0 };
 const camera = { ...rest };
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -54,8 +55,8 @@ try {
     wishLabel.textContent = open ? 'Back to flowers' : 'Make a wish';
     artworkTitle.textContent = open ? 'A little piece of the sky' : 'Narcissus';
     canvas.setAttribute('aria-label', open
-      ? 'A heart-shaped constellation surrounds نرگس. Two stars trace elliptical orbits for luther and Die Hard. If I could, I’d give you the sky, too.'
-      : 'A bouquet of ivory narcissus assembling and blooming in golden light. Drag or use the arrow keys to turn it.');
+      ? 'A heart-shaped constellation surrounds Narges. Two stars trace elliptical orbits for luther and Die Hard. If I could, I’d give you the sky, too.'
+      : 'Ivory narcissus buds rise, unfold their petals, and scatter golden pollen. Drag or use the arrow keys to turn it.');
     if (motionPreference.matches) skyAmount = Number(open);
   }
 
@@ -64,14 +65,15 @@ try {
     const elapsed = previousTime === undefined ? 0 : Math.min((now - previousTime) / 1000, .083);
     previousTime = now;
     const target = Number(wishOpen);
-    if (wishOpen && !skyAmount && camera.time < 4.9) {
-      camera.time = Math.min(4.9, camera.time + elapsed * 3.45);
+    if (wishOpen && !skyAmount && camera.time < bloomReady) {
+      camera.time = Math.min(bloomReady, camera.time + elapsed * 3.45);
     } else if (skyAmount !== target) {
       skyAmount = wishOpen ? Math.min(1, skyAmount + elapsed / 5.15) : Math.max(0, skyAmount - elapsed / 2.7);
     }
     if (playing && !skyAmount && !wishOpen) camera.time += elapsed;
     if (playing && skyAmount) skyTime += elapsed;
-    const rock = .34 * Math.sin((camera.time - 4.6) * .63);
+    const orbit = .35 * Math.sin((camera.time - 5.6) * .59);
+    const rock = -.24 * (1 - ease(.25, 3.8, camera.time)) + orbit * ease(2.05, 5.65, camera.time);
     const approach = ease(0, .39, skyAmount) * (1 - ease(.40, .80, skyAmount));
     const angle = camera.angle + rock + .28 * approach;
     const pitch = camera.pitch - .12 * approach + .08 * (1 - ease(.1, 4.5, camera.time));
@@ -81,6 +83,8 @@ try {
       canvas.style.opacity = skyAmount === 1 ? '0' : '1';
       if (skyAmount) drawSky({ amount: skyAmount, elapsed: skyTime, angle, pitch, approach, featuredTrack });
       const lyric = ease(.86, .995, skyAmount);
+      stage.style.setProperty('--dawn', ease(.40, 2.65, camera.time));
+      stage.style.setProperty('--warm-flare', ease(2.85, 4.41, camera.time) * (1 - ease(4.50, 5.93, camera.time)));
       stage.style.setProperty('--night', ease(.13, .93, skyAmount));
       stage.style.setProperty('--edge-light', approach);
       stage.style.setProperty('--sky-message', lyric);
@@ -102,7 +106,7 @@ try {
   function applyMotionPreference() {
     playing = !motionPreference.matches;
     if (!playing) {
-      camera.time = Math.max(camera.time, 5);
+      camera.time = Math.max(camera.time, bloomReady);
       skyAmount = Number(wishOpen);
     }
     updateControl();
@@ -125,7 +129,7 @@ try {
   soundtrack.addEventListener('pointerleave', highlightTrack);
 
   wish.addEventListener('click', () => {
-    if (!wishOpen && motionPreference.matches) camera.time = Math.max(camera.time, 4.9);
+    if (!wishOpen && motionPreference.matches) camera.time = Math.max(camera.time, bloomReady);
     updateWish(!wishOpen);
     refresh();
   });
@@ -138,7 +142,7 @@ try {
     if (wishOpen) {
       skyAmount = motionPreference.matches ? 1 : 0;
     } else {
-      Object.assign(camera, { ...rest, time: motionPreference.matches ? 5 : 0 });
+      Object.assign(camera, { ...rest, time: motionPreference.matches ? bloomReady : 0 });
       skyAmount = 0;
     }
     skyTime = 0;

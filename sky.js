@@ -57,12 +57,12 @@ function orbitalAnomaly(mean, eccentricity) {
 
 function nameStars(name, random) {
   const mask = document.createElement('canvas');
-  mask.width = 225;
+  mask.width = 310;
   mask.height = 112;
   const pen = mask.getContext('2d');
   if (!pen) return [];
-  pen.font = 'bold 67px "Geeza Pro", "Noto Naskh Arabic", Tahoma, sans-serif';
-  pen.direction = 'rtl';
+  pen.font = 'italic bold 67px Georgia, serif';
+  pen.direction = 'ltr';
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
   pen.fillText(name, mask.width / 2, mask.height / 2);

@@ -10,7 +10,7 @@ const bezier = (a, b, c, d, t) => mix(mix(mix(a, b, t), mix(b, c, t), t), mix(mi
 export function bouquetMesh() {
   const data = [];
 
-  function surface(columns, rows, position, color, pivot = [0, 0, 0], motion = 0) {
+  function surface(columns, rows, position, color, pivot = [0, 0, 0], motion = 0, growth = [0, 0, 0, 0]) {
     const vertices = [];
     for (let row = 0; row <= rows; row++) {
       for (let col = 0; col <= columns; col++) {
@@ -18,7 +18,7 @@ export function bouquetMesh() {
         const v = row / rows;
         const du = sub(position(u + .0005, v), position(u - .0005, v));
         const dv = sub(position(u, v + .0005), position(u, v - .0005));
-        vertices.push([...position(u, v), ...unit(cross(du, dv)), ...color(u, v), ...pivot, motion]);
+        vertices.push([...position(u, v), ...unit(cross(du, dv)), ...color(u, v), ...pivot, motion, ...growth]);
       }
     }
     for (let row = 0; row < rows; row++) {
@@ -44,6 +44,7 @@ export function bouquetMesh() {
     [.67, .68, .42, .39, [.56, .35, .74], .2],
   ];
 
+  const bloomOrder = [3, 0, 2, 1, 4, 6, 5, 8, 9, 7];
   heads.forEach(([x, y, z, radius, normal, angle], index) => {
     const height = 1.38 + (y - 1.38) * .83;
     const origin = [x, height, z];
@@ -52,7 +53,7 @@ export function bouquetMesh() {
     const up = cross(forward, right);
     const world = (px, py, pz) => add(origin, mul(add(add(mul(right, px), mul(up, py)), mul(forward, pz)), radius * 1.16));
 
-    const bloom = 1 + index * .17;
+    const bloom = 1 + bloomOrder[index] * .17;
     const base = [x * .14, -1.88, z * .1];
     const end = add(origin, mul(forward, -.08));
     surface(8, 18, (u, v) => {
@@ -74,10 +75,11 @@ export function bouquetMesh() {
         const curl = .07 * innerWhorl - .19 * Math.sin(Math.PI * v) + .21 * v ** 3 + .15 * across ** 2 * v + .043 * Math.cos(petal * 2 + v * 8) * across;
         return world(distance * cs - sideways * sn, distance * sn + sideways * cs, curl);
       }, (u, v) => {
-        const vein = .045 * Math.cos((u - .5) * 26) * Math.sin(v * Math.PI);
-        const shade = .16 * (1 - v) ** 3 + .023 * Math.abs(2 * u - 1);
-        return [1.0 - shade + vein, .961 - shade + vein, .83 - shade + vein];
-      }, origin, bloom);
+        const vein = .057 * Math.cos((u - .5) * 23) * Math.sin(v * Math.PI);
+        const edge = Math.abs(2 * u - 1) ** 3;
+        const throat = .18 * (1 - v) ** 3;
+        return [1.0 - throat + vein, .973 - throat + vein - .058 * edge, .86 - throat * 1.4 + vein - .085 * edge];
+      }, origin, bloom, [...forward, petal + 1]);
     }
 
     surface(38, 16, (u, v) => {
@@ -87,21 +89,31 @@ export function bouquetMesh() {
       return world(Math.cos(theta) * cup, Math.sin(theta) * cup, .035 + .48 * v + .034 * v ** 4 * Math.cos(theta * 9));
     }, (u, v) => {
       const rib = .075 * Math.cos(u * TAU * 15);
-      return mix([.76, .38, .052], [1.0, .72 + rib, .16 + rib * .5], v ** .72);
-    }, origin, bloom);
+      return mix([.81, .39, .071], [1.0, .78 + rib, .22 + rib * .5], v ** .72);
+    }, origin, bloom, [...forward, 7]);
 
     surface(32, 5, (u, v) => {
       const theta = u * TAU;
       const r = .157 * v;
       return world(Math.cos(theta) * r, Math.sin(theta) * r, .055 + .023 * Math.sin(v * 12));
-    }, (_u, v) => mix([.95, .66, .21], [.48, .21, .05], v), origin, bloom);
+    }, (_u, v) => mix([.95, .66, .21], [.48, .21, .05], v), origin, bloom, [...forward, 8]);
 
     for (let stamen = 0; stamen < 5; stamen++) {
       const direction = stamen * TAU / 5;
       surface(6, 6, (u, v) => {
         const r = .047 * Math.sin(v * Math.PI);
         return world(.09 * Math.cos(direction) + r * Math.cos(u * TAU), .09 * Math.sin(direction) + r * Math.sin(u * TAU), .09 + v * .17);
-      }, () => [1, .76, .27], origin, bloom);
+      }, () => [1, .83, .33], origin, bloom, [...forward, 8]);
+    }
+
+    // Motes leave the throat as the trumpet opens.
+    for (let i = 0; i < 14; i++) {
+      const phase = i * 2.399963 + angle;
+      const drift = unit(add(mul(right, .72 * Math.cos(phase)), add(mul(up, .61 * Math.sin(phase)), mul(forward, .24 + (i % 5) * .12))));
+      const size = .023 + (i % 4) * .009;
+      const root = add(origin, mul(drift, .032 + .026 * (i % 6)));
+      surface(2, 2, (u, v) => add(root, add(mul(right, (u - .5) * size), mul(up, (v - .5) * size * (1.7 - Math.abs(2 * u - 1))))),
+        () => [1, .80, .31], origin, bloom, [...drift, 9 + i * .04]);
     }
   });
 
