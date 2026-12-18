@@ -1,4 +1,4 @@
-import { bouquetMesh } from './flowers.js';
+import { bouquetMesh } from './flowers.js?v=3';
 
 const sceneVertex = `
 attribute vec3 position;
@@ -12,6 +12,8 @@ uniform mediump float time;
 varying vec3 material;
 varying vec3 lightNormal;
 varying vec3 world;
+varying float visibility;
+varying float glow;
 
 mat2 rotate(float angle) {
   float c = cos(angle);
@@ -22,28 +24,62 @@ mat2 rotate(float angle) {
 void main() {
   vec3 point = position;
   vec3 direction = normal;
+  visibility = 1.;
+  glow = 0.;
   if (motion > 7.0) {
-    float spin = motion * 3.2 + time * (0.7 + fract(motion));
-    point = position - pivot;
+    float id = (motion - 8.) / .197;
+    float seed = fract(id * .61803);
+    float flight = clamp((time - seed * 1.9) / 3.1, 0., 1.);
+    float orbit = id * 2.39996 + flight * 8.7;
+    float radius = .47 + flight * (1.85 + .42 * seed);
+    vec3 rising = vec3(radius * cos(orbit), -2.95 + 5.85 * flight, radius * .69 * sin(orbit));
+    float fall = fract(seed + (4.9 - time) * (.087 + .032 * seed));
+    vec3 drifting = vec3(pivot.x + .22 * sin(fall * 6.28 + seed), fall * 5.8 - 2.9, pivot.z);
+    float settle = smoothstep(3.65, 5.0, time);
+    float duringRise = smoothstep(.01, .14, flight) * (1. - smoothstep(.78, 1., flight)) * (1. - settle);
+    float duringFall = settle * (1. - step(33.5, id)) * smoothstep(0., .08, fall) * (1. - smoothstep(.91, 1., fall));
+    visibility = max(duringRise, duringFall);
+    float spin = seed * 7. + time * (1.1 + seed * 1.8);
+    point -= pivot;
     point.xz = rotate(spin) * point.xz;
-    point.xy = rotate(spin * .37) * point.xy;
+    point.xy = rotate(spin * .67) * point.xy;
     direction.xz = rotate(spin) * direction.xz;
-    direction.xy = rotate(spin * .37) * direction.xy;
-    point += pivot;
-    float driftHeight = mod(pivot.y + 2.75 - time * (.15 + fract(motion) * .24), 5.5) - 2.75;
-    point.y += driftHeight - pivot.y;
-    point.x += .22 * sin(point.y * 1.65 + motion + time * .7);
-    point.z += .24 * cos(point.y * 1.17 + motion);
-    point = mix(pivot, point, smoothstep(.4, 2., time));
-  } else if (motion > .5) {
-    float opening = smoothstep(motion * .29 - .18, motion * .29 + 1.68, time);
-    point = position - pivot;
-    point.xy *= mix(.20, 1., opening);
-    point.z += length(point.xy) * (.82 - .82 * opening);
-    point += pivot;
+    direction.xy = rotate(spin * .67) * direction.xy;
+    point = point * (.46 + visibility * .54) + mix(rising, drifting, settle);
+    glow = duringRise * .36;
+  } else if (motion > 3.9 && motion < 4.7) {
+    float progress = smoothstep(.10, 2.13, time);
+    float paperY = motion < 4.15 ? (position.y - pivot.y) / 2.66 : (pivot.y - position.y) / .61;
+    float seam = progress * 1.25 - paperY - .08 * sin(atan(point.x, point.z) * 13. + paperY * 32.) * (1. - progress);
+    visibility = smoothstep(0., .105, seam);
+    glow = .68 * exp(-abs(seam - .06) * 17.) * (1. - progress);
+    point.xz *= mix(.54, 1., progress);
+  } else if (motion > 4.7) {
+    float sewing = smoothstep(2.58, 3.94, time);
+    point = pivot + (point - pivot) * vec3(sewing, .26 + .74 * sewing, .6 + .4 * sewing);
+    visibility = sewing;
+    glow = sewing * (1. - sewing) * .78;
+  } else {
+    float delay = abs(motion) - 1.;
+    float land = smoothstep(.72 + delay * .51, 2.48 + delay * .65, time);
+    visibility = smoothstep(0., .22, land);
+    if (motion > .5) {
+      float opening = smoothstep(2.50 + delay * .56, 4.13 + delay * .54, time);
+      opening *= 1. - smoothstep(4.7, 5.9, time) * .034 * (1. + sin(time * 1.9 + motion));
+      point = position - pivot;
+      point.xy *= mix(.21, 1., opening);
+      point.z += length(point.xy) * (1.08 - 1.08 * opening);
+      point += pivot;
+      glow = opening * (1. - opening) * .42;
+    }
+    float incoming = 1. - land;
+    point.y += 3.61 * incoming - .055 * sin(land * 6.28);
+    point.x += incoming * (.46 * sin(motion * motion * 7. + land * 5.));
+    point.z += incoming * .52;
+    point.xz += .038 * smoothstep(-1.48, 1.6, position.y) * vec2(sin(time * 1.2 + pivot.x), cos(time + pivot.z));
   }
 
-  point.xz = rotate(motion > 7.0 ? turn.x * .25 : turn.x) * point.xz;
+  point.xz = rotate(motion > 7.0 ? turn.x * .18 : turn.x) * point.xz;
   point.yz = rotate(turn.y) * point.yz;
   if (motion <= 7.0) {
     direction.xz = rotate(turn.x) * direction.xz;
@@ -53,9 +89,9 @@ void main() {
   world = point;
   material = pigment;
   lightNormal = direction;
-  float distance = 7.8 + 1.4 * (1.0 - smoothstep(0., 3.2, time)) - point.z;
-  float lens = 3.06;
-  gl_Position = vec4(point.x * lens / aspect, (point.y + .09) * lens, distance * 1.01 - .4, distance);
+  float distance = 7.8 + .74 * (1. - smoothstep(.15, 4.5, time)) - point.z;
+  float lens = 3.12;
+  gl_Position = vec4(point.x * lens / aspect, (point.y + .01) * lens, distance * 1.01 - .4, distance);
 }`;
 
 const sceneFragment = `
@@ -64,15 +100,21 @@ uniform mediump float time;
 varying vec3 material;
 varying vec3 lightNormal;
 varying vec3 world;
+varying float visibility;
+varying float glow;
 void main() {
+  if (visibility < .12) discard;
   vec3 normal = normalize(lightNormal) * (gl_FrontFacing ? 1. : -1.);
   vec3 lamp = normalize(vec3(-.62 + .34 * sin(time * .30), .94, .88));
   float direct = max(0., dot(normal, lamp));
   float rim = pow(max(0., dot(normal, normalize(vec3(.7, .45, -.85)))), 1.4);
   float sheen = pow(max(0., dot(normal, normalize(lamp + vec3(0., 0., 1.)))), 9.);
   float spot = 1.15 - .17 * length(world.xy * vec2(.65, .42) - vec2(-.24, .46));
-  vec3 light = vec3(.46, .40, .33) + spot * (direct * vec3(.87, .80, .68) + rim * vec3(.29, .22, .14));
-  gl_FragColor = vec4(material * light + sheen * vec3(.21, .13, .071), 1.);
+  float shaft = smoothstep(-.52, .69, sin(world.x * 2.1 + world.y * 1.5 - world.z * .5 + .65 * sin(time * .61)));
+  vec3 light = vec3(.51, .47, .41) + spot * (direct * vec3(.82, .78, .72) + rim * vec3(.25, .20, .16));
+  vec3 illuminated = material * light * (.80 + .26 * shaft) + vec3(.96, .60, .26) * (sheen * .22 + glow);
+  float depth = clamp(.58 + world.z * .105, .24, .94);
+  gl_FragColor = vec4(illuminated * (.67 + .33 * visibility), depth);
 }`;
 
 const screenVertex = `
@@ -102,8 +144,12 @@ void main() {
   float index = floor(clamp(1. + luminance * 7.7 + (random - .5) * .93, 0., 8.));
   vec2 local = fract(uv * grid);
   float ink = texture2D(type, vec2((index + local.x) / 9., 1. - local.y)).r;
-  vec3 color = clamp(swatch.rgb * 1.21 + vec3(.03, .014, 0.), 0., 1.);
-  gl_FragColor = vec4(color, (.13 + .87 * ink) * min(1., swatch.a * 1.6));
+  vec2 gap = 1. / grid;
+  float neighbor = max(max(texture2D(image, middle + vec2(gap.x, 0.)).a, texture2D(image, middle - vec2(gap.x, 0.)).a),
+                       max(texture2D(image, middle + vec2(0., gap.y)).a, texture2D(image, middle - vec2(0., gap.y)).a));
+  float contact = 1. - .42 * smoothstep(.022, .145, neighbor - swatch.a);
+  vec3 color = clamp(swatch.rgb * (1.32 * contact) + vec3(.024, .014, .008), 0., 1.);
+  gl_FragColor = vec4(color, .19 + .81 * ink);
 }`;
 
 function program(gl, vertex, fragment) {

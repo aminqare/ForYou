@@ -1,4 +1,4 @@
-import { renderBouquet } from './renderer.js';
+import { renderBouquet } from './renderer.js?v=3';
 
 const canvas = document.querySelector('canvas');
 const dialog = document.querySelector('dialog');
@@ -9,7 +9,8 @@ const replay = document.querySelector('#replay');
 openNote.hidden = false;
 openNote.addEventListener('click', () => dialog.showModal());
 
-const camera = { angle: -.29, pitch: .12, time: 0 };
+const rest = { angle: 0, pitch: .25, time: 0 };
+const camera = { ...rest };
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 
 try {
@@ -31,11 +32,9 @@ try {
     frame = 0;
     const elapsed = previousTime === undefined ? 0 : Math.min((now - previousTime) / 1000, .05);
     previousTime = now;
-    if (playing) {
-      camera.time += elapsed;
-      if (!pointer) camera.angle += elapsed * .36;
-    }
-    draw(camera);
+    if (playing) camera.time += elapsed;
+    const rock = .39 * Math.sin((camera.time - 4.6) * .63);
+    draw({ ...camera, angle: camera.angle + rock });
     if (playing) frame = requestAnimationFrame(render);
   }
 
@@ -48,7 +47,7 @@ try {
 
   function applyMotionPreference() {
     playing = !motionPreference.matches;
-    if (!playing) camera.time = Math.max(camera.time, 4);
+    if (!playing) camera.time = Math.max(camera.time, 5);
     updateControl();
     refresh();
   }
@@ -59,7 +58,7 @@ try {
     refresh();
   });
   replay.addEventListener('click', () => {
-    Object.assign(camera, { angle: -.29, pitch: .12, time: motionPreference.matches ? 4 : 0 });
+    Object.assign(camera, { ...rest, time: motionPreference.matches ? 5 : 0 });
     playing = !motionPreference.matches;
     updateControl();
     refresh();

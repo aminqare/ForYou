@@ -32,57 +32,58 @@ export function bouquetMesh() {
 
   // Each head has six tepals and a continuous, ruffled trumpet.
   const heads = [
-    [-.82, 1.16, -.21, .37, [-.68, .45, .57], 1.1],
-    [-.47, 1.66, -.32, .35, [-.34, .56, -.69], -.3],
-    [.10, 1.89, -.10, .39, [.09, .63, .76], .3],
-    [.67, 1.65, -.22, .36, [.65, .53, -.58], .6],
-    [.91, 1.10, .17, .35, [.73, .46, .51], .7],
-    [-.47, 1.26, .36, .37, [-.34, .45, .82], .15],
-    [.44, 1.36, .46, .39, [.29, .22, .93], -.05],
-    [-.65, .72, .33, .33, [-.76, .35, .60], .49],
-    [.00, .92, .69, .40, [-.09, .26, .96], .37],
-    [.68, .71, .37, .35, [.56, .35, .74], .2],
+    [-.96, 1.16, -.20, .40, [-.54, .40, .73], 1.1],
+    [-.59, 1.65, -.32, .39, [-.31, .53, .62], -.3],
+    [.02, 2.00, -.18, .40, [.03, .51, .84], .3],
+    [.59, 1.66, -.27, .41, [.33, .55, .72], .6],
+    [1.02, 1.12, .13, .39, [.58, .42, .65], .7],
+    [-.49, 1.31, .39, .42, [-.34, .45, .82], .15],
+    [.44, 1.37, .42, .41, [.29, .22, .93], -.05],
+    [-.72, .67, .44, .37, [-.52, .32, .78], .49],
+    [.00, .85, .75, .44, [-.09, .26, .96], .37],
+    [.67, .68, .42, .39, [.56, .35, .74], .2],
   ];
 
   heads.forEach(([x, y, z, radius, normal, angle], index) => {
-    const origin = [x, y, z];
+    const height = 1.38 + (y - 1.38) * .83;
+    const origin = [x, height, z];
     const forward = unit(normal);
     const right = unit(cross([0, 1, 0], forward));
     const up = cross(forward, right);
-    const world = (px, py, pz) => add(origin, mul(add(add(mul(right, px), mul(up, py)), mul(forward, pz)), radius));
+    const world = (px, py, pz) => add(origin, mul(add(add(mul(right, px), mul(up, py)), mul(forward, pz)), radius * 1.16));
 
+    const bloom = 1 + index * .17;
     const base = [x * .14, -1.88, z * .1];
     const end = add(origin, mul(forward, -.08));
     surface(8, 18, (u, v) => {
-      const center = bezier(base, [x * .17, -.7, z * .2], [x * .85, y - .42, z * .82], end, v);
+      const center = bezier(base, [x * .17, -.7, z * .2], [x * .85, height - .42, z * .82], end, v);
       const r = .022 - v * .009;
       return add(center, [Math.cos(u * TAU) * r, 0, Math.sin(u * TAU) * r]);
-    }, u => mix([.20, .31, .10], [.41, .51, .19], .55 + Math.cos(TAU * u) * .35));
-
-    const bloom = 1 + index * .17;
+    }, u => mix([.20, .31, .10], [.41, .51, .19], .55 + Math.cos(TAU * u) * .35), origin, -bloom);
     for (let petal = 0; petal < 6; petal++) {
       const theta = (petal / 6) * TAU + angle;
       const sn = Math.sin(theta);
       const cs = Math.cos(theta);
-      const petalLength = .97 + .075 * Math.sin(index * 3.1 + petal * 7.47);
+      const innerWhorl = petal % 2;
+      const petalLength = 1.03 - .10 * innerWhorl + .075 * Math.sin(index * 3.1 + petal * 7.47);
       surface(9, 16, (u, v) => {
         const across = 2 * u - 1;
         const width = .327 * Math.pow(Math.max(.001, Math.sin(Math.PI * v)), .69) * (1 + .16 * v);
         const distance = .09 + v * petalLength - .15 * across ** 2 * v;
         const sideways = width * across;
-        const height = -.16 * Math.sin(Math.PI * v) + .18 * v ** 3 + .15 * across ** 2 * v + .036 * Math.cos(petal * 2 + v * 8) * across;
-        return world(distance * cs - sideways * sn, distance * sn + sideways * cs, height);
+        const curl = .07 * innerWhorl - .19 * Math.sin(Math.PI * v) + .21 * v ** 3 + .15 * across ** 2 * v + .043 * Math.cos(petal * 2 + v * 8) * across;
+        return world(distance * cs - sideways * sn, distance * sn + sideways * cs, curl);
       }, (u, v) => {
         const vein = .045 * Math.cos((u - .5) * 26) * Math.sin(v * Math.PI);
-        const shade = .17 * (1 - v) ** 3 + .055 * Math.abs(2 * u - 1);
-        return [.98 - shade + vein, .91 - shade + vein, .72 - shade + vein];
+        const shade = .16 * (1 - v) ** 3 + .023 * Math.abs(2 * u - 1);
+        return [1.0 - shade + vein, .961 - shade + vein, .83 - shade + vein];
       }, origin, bloom);
     }
 
     surface(38, 16, (u, v) => {
       const theta = u * TAU;
       const ripple = (.025 * Math.cos(theta * 9) + .012 * Math.cos(theta * 15)) * v ** 4;
-      const cup = .145 + .27 * Math.max(0, v) ** 1.55 + ripple;
+      const cup = .145 + .285 * Math.max(0, v) ** 1.55 + ripple;
       return world(Math.cos(theta) * cup, Math.sin(theta) * cup, .035 + .48 * v + .034 * v ** 4 * Math.cos(theta * 9));
     }, (u, v) => {
       const rib = .075 * Math.cos(u * TAU * 15);
@@ -115,24 +116,48 @@ export function bouquetMesh() {
       const center = bezier(root, [tip[0] * .59, -.83, tip[2] * .46], [tip[0] * .78, tip[1] * .40, tip[2] * 1.48], tip, v);
       const spread = (2 * u - 1) * .19 * Math.max(0, Math.sin(Math.PI * v)) ** 1.05;
       return add(center, [spread, .175 * spread * (i % 2 ? 1 : -1), -.52 * Math.abs(spread) + .15 * spread]);
-    }, (u, v) => mix([.20, .33, .105], [.43, .53, .20], .23 + .33 * u + .16 * v + .25 * Math.exp(-60 * (u - .5) ** 2)));
+    }, (u, v) => mix([.20, .33, .105], [.43, .53, .20], .23 + .33 * u + .16 * v + .25 * Math.exp(-60 * (u - .5) ** 2)), tip, -(1.05 + i * .16));
   });
+
+  // Small pale blossoms fill the gaps between the larger flower heads.
+  for (let sprig = 0; sprig < 16; sprig++) {
+    const angle = sprig * 2.39996;
+    const reach = 1.02 + .19 * Math.sin(sprig * 2.28);
+    const end = [reach * Math.cos(angle), 1.46 + .46 * Math.sin(sprig * 3.61), .62 * Math.sin(angle) - .12];
+    const motion = -(1.54 + sprig * .061);
+    const branch = t => bezier([end[0] * .06, -1.30, end[2] * .07], [end[0] * .42, -.23, end[2] * .45], [end[0] * .69, end[1] * .82, end[2] * .86], end, t);
+    surface(5, 13, (u, v) => add(branch(v), [Math.cos(u * TAU) * .009, 0, Math.sin(u * TAU) * .009]),
+      () => [.48, .55, .23], end, motion);
+    for (let bud = 0; bud < 5; bud++) {
+      const joint = branch(.72 + bud * .07);
+      const a = bud * 2.4 + angle;
+      const flower = add(joint, [.12 * Math.cos(a), .085, .085 * Math.sin(a)]);
+      surface(5, 5, (u, v) => add(mix(joint, flower, v), [Math.sin(u * TAU) * .005, 0, Math.cos(u * TAU) * .005]),
+        () => [.50, .59, .25], end, motion);
+      surface(9, 6, (u, v) => {
+        const size = .035 * Math.sin(v * Math.PI) * (1 + .16 * Math.cos(5 * u * TAU));
+        return add(flower, [size * Math.cos(u * TAU), .036 * Math.cos(v * Math.PI), size * Math.sin(u * TAU)]);
+      }, (u, v) => mix([.70, .52, .27], [1, .93, .73], .48 + .27 * Math.sin(u * TAU * 5) + .23 * v), end, motion);
+    }
+  }
 
   // The wrapper has two offset scalloped layers and a separately folded tail.
   for (let layer = 0; layer < 2; layer++) {
     surface(72, 24, (u, v) => {
       const theta = u * TAU + layer * .11;
       const front = Math.cos(theta);
-      const opening = .58 - 1.01 * Math.max(0, front) ** 2.8;
-      const top = opening - layer * .105 + .07 * Math.sin(5 * theta) + .027 * Math.sin(theta * 14);
+      const opening = .86 - 1.34 * Math.max(0, front) ** 2.5 + .10 * Math.sin(theta);
+      const corner = Math.abs(Math.sin(theta * (layer ? 3 : 2) + layer * .7));
+      const top = opening - layer * .16 + .15 * corner ** 9 + .028 * Math.sin(theta * 14);
       const flare = Math.max(0, v) ** .95;
       const folds = (.063 + v * .045) * Math.sin(theta * 9 + v * 2) + .025 * Math.cos(theta * 17);
-      const r = .155 + flare * (.95 - .11 * layer) + folds * (.39 + v * .61);
+      const r = .155 + flare * (1.19 - .15 * layer) + folds * (.39 + v * .61);
       return [r * Math.sin(theta) + .055 * v, -1.49 + (top + 1.49) * v, r * (.59 + .09 * v) * front];
     }, (u, v) => {
       const folds = .11 * Math.sin(u * TAU * 9 + 2 * v);
-      return mix([.38, .23, .15], layer ? [.78 + folds, .59 + folds, .39 + folds] : [.69 + folds, .49 + folds, .30 + folds], .38 + v * .62);
-    });
+      const linen = mix([.54, .33, .22], layer ? [.94 + folds, .78 + folds, .58 + folds] : [.89 + folds, .71 + folds, .50 + folds], .43 + v * .57);
+      return mix(linen, [1, .90, .70], .68 * Math.max(0, (v - .94) / .06));
+    }, [0, -1.49, 0], 4);
   }
 
   surface(66, 16, (u, v) => {
@@ -140,36 +165,36 @@ export function bouquetMesh() {
     const fold = Math.sin(theta * 9 + v) * .045 * v;
     const r = .14 + .22 * v + fold;
     return [Math.sin(theta) * r, -1.49 - .52 * v + .06 * Math.sin(theta * 6) * v ** 4, Math.cos(theta) * r * .72];
-  }, (u, v) => mix([.44, .28, .17], [.77, .56, .35], .20 + v * .46 + .19 * Math.cos(u * TAU * 9)));
+  }, (u, v) => mix([.54, .33, .22], [.91, .73, .49], .26 + v * .51 + .19 * Math.cos(u * TAU * 9)), [0, -1.49, 0], 4.3);
 
-  const silk = (u, v) => mix([.56, .23, .23], [.91, .49, .44], .25 + v * .29 + .42 * Math.sin(Math.PI * u));
+  const silk = (u, v) => mix([.64, .28, .36], [.99, .56, .64], .25 + v * .29 + .42 * Math.sin(Math.PI * u));
 
-  surface(40, 5, (u, v) => [Math.sin(u * TAU) * .181, -1.487 + (v - .5) * .12, Math.cos(u * TAU) * .145], silk);
+  surface(40, 5, (u, v) => [Math.sin(u * TAU) * .181, -1.487 + (v - .5) * .12, Math.cos(u * TAU) * .145], silk, [0, -1.49, .17], 5);
   for (const side of [-1, 1]) {
     surface(7, 26, (u, v) => {
-      const r = (u - .5) * .12;
-      const x = .58 * Math.max(0, Math.sin(v * Math.PI)) ** 1.3;
+      const r = (u - .5) * .16;
+      const x = .62 * Math.max(0, Math.sin(v * Math.PI)) ** 1.3;
       return [side * (x + r * Math.cos(v * TAU)), -1.48 + .15 * Math.sin(v * TAU) + .14 * x + r * Math.sin(v * TAU), .17 + .22 * Math.sin(v * Math.PI) + .02 * r];
-    }, silk);
+    }, silk, [0, -1.49, .17], 5);
     surface(7, 23, (u, v) => {
       const cut = .084 * Math.abs(2 * u - 1) * v ** 14;
-      return [side * (.035 + .38 * v + .075 * Math.sin(v * TAU) + (u - .5) * .117), -1.48 - .68 * v - cut, .17 + .09 * Math.sin(v * 6 + side) + .16 * v];
-    }, silk);
+      return [side * (.035 + .38 * v + .075 * Math.sin(v * TAU) + (u - .5) * (.17 - .025 * v)), -1.48 - .75 * v - cut, .17 + .09 * Math.sin(v * 6 + side) + .16 * v];
+    }, silk, [0, -1.49, .17], 5);
   }
   surface(20, 10, (u, v) => {
     const r = Math.sin(Math.PI * v);
     return [.09 * r * Math.cos(u * TAU), -1.49 + .08 * Math.cos(v * Math.PI), .193 + .075 * r * Math.sin(u * TAU)];
-  }, silk);
+  }, silk, [0, -1.49, .17], 5);
 
-  for (let i = 0; i < 38; i++) {
+  for (let i = 0; i < 112; i++) {
     const random = seed => ((Math.sin(seed * 19.31 + 17.83) * 17315.475) % 1 + 1) % 1;
     const center = [(random(i * 3) - .5) * 4.8, (random(i * 3 + 1) - .5) * 5.5, (random(i * 3 + 2) - .5) * 2.8];
-    const size = .02 + random(i + 52) * .055;
+    const size = .025 + random(i + 52) * .097;
     surface(4, 5, (u, v) => {
       const centerline = (v - .5) * size * 1.7;
       const spread = (u - .5) * size * Math.sin(Math.PI * v);
       return add(center, [spread, centerline, .015 * Math.sin(u * Math.PI)]);
-    }, () => i % 3 ? [.93, .62, .37] : [.91, .68, .55], center, 8 + i * .303);
+    }, () => i % 3 ? [1, .81, .55] : [1, .57, .66], center, 8 + i * .197);
   }
 
   return new Float32Array(data);
