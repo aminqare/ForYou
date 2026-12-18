@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f0e5">
+  <meta name="robots" content="noindex">
+  <title>For You</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="bouquet.js"></script>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <p class="label">A bouquet in code</p>
+      <h1>For <em>you.</em></h1>
+      <p class="dedication">I thought of you, so I made you flowers.</p>
+    </header>
+
+    <figure class="bouquet">
+      <canvas width="600" height="650" role="img" aria-label="A bouquet of six ivory narcissus flowers with golden centers, drawn with tiny characters.">
+        Six ivory narcissus flowers with golden centers.
+      </canvas>
+      <figcaption>Narcissus <span aria-hidden="true">✳</span> Grown in code</figcaption>
+    </figure>
+
+    <div class="actions">
+      <button type="button" id="open-note" aria-haspopup="dialog" hidden>Open your note <span aria-hidden="true">↗</span></button>
+      <noscript><p>I hope these make you smile. With love, Amin.</p></noscript>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="note-title">
+    <form method="dialog"><button type="submit" class="close" aria-label="Close note" autofocus>×</button></form>
+    <p class="label">A little note</p>
+    <h2 id="note-title">My love,</h2>
+    <p>I wanted to send you flowers you could keep. So here are a few narcissus, grown one little character at a time.</p>
+    <p>I hope they make you smile.</p>
+    <p class="signoff">With love,<br>Amin</p>
+  </dialog>
+</body>
+</html>
