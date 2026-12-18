@@ -1,8 +1,14 @@
-import { renderBouquet } from './renderer.js?v=3';
+import { renderBouquet } from './renderer.js?v=4';
+import { createSky } from './sky.js?v=4';
 
-const canvas = document.querySelector('canvas');
+const canvas = document.querySelector('#artwork canvas');
+const skyCanvas = document.querySelector('#sky');
+const stage = document.querySelector('#artwork');
 const dialog = document.querySelector('dialog');
 const openNote = document.querySelector('#open-note');
+const wish = document.querySelector('#wish');
+const wishLabel = document.querySelector('#wish-label');
+const artworkTitle = document.querySelector('#artwork-title');
 const pause = document.querySelector('#pause');
 const replay = document.querySelector('#replay');
 
@@ -14,12 +20,17 @@ const camera = { ...rest };
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 
 try {
-  const draw = renderBouquet(canvas);
+  const { draw, origins } = renderBouquet(canvas);
+  const drawSky = createSky(skyCanvas, origins);
   canvas.hidden = false;
   document.querySelector('.fallback').hidden = true;
   document.querySelector('.motion').hidden = false;
+  wish.hidden = !drawSky;
 
   let playing = !motionPreference.matches;
+  let wishOpen = false;
+  let skyAmount = 0;
+  let skyTime = 0;
   let frame = 0;
   let previousTime;
   let pointer;
@@ -28,14 +39,40 @@ try {
     pause.textContent = playing ? 'Pause' : 'Play';
   }
 
+  function updateWish(open) {
+    wishOpen = open;
+    wish.toggleAttribute('data-night', open);
+    wishLabel.textContent = open ? 'Back to flowers' : 'Make a wish';
+    artworkTitle.textContent = open ? 'A little piece of the sky' : 'Narcissus';
+    canvas.setAttribute('aria-label', open
+      ? 'The narcissus bouquet becomes a heart-shaped constellation. If I could, I’d give you the sky, too.'
+      : 'A bouquet of ivory narcissus assembling and blooming in golden light. Drag or use the arrow keys to turn it.');
+    if (motionPreference.matches) skyAmount = Number(open);
+  }
+
   function render(now) {
     frame = 0;
-    const elapsed = previousTime === undefined ? 0 : Math.min((now - previousTime) / 1000, .05);
+    const elapsed = previousTime === undefined ? 0 : Math.min((now - previousTime) / 1000, .083);
     previousTime = now;
-    if (playing) camera.time += elapsed;
+    const target = Number(wishOpen);
+    if (skyAmount !== target) {
+      skyAmount = wishOpen ? Math.min(1, skyAmount + elapsed / 2.9) : Math.max(0, skyAmount - elapsed / 1.7);
+    }
+    if (playing && !skyAmount && !wishOpen) camera.time += elapsed;
+    if (playing && skyAmount) skyTime += elapsed;
     const rock = .39 * Math.sin((camera.time - 4.6) * .63);
-    draw({ ...camera, angle: camera.angle + rock });
-    if (playing) frame = requestAnimationFrame(render);
+    const angle = camera.angle + rock;
+    if (skyAmount < 1) draw({ ...camera, angle, wish: skyAmount });
+    if (drawSky) {
+      skyCanvas.hidden = skyAmount === 0;
+      canvas.style.opacity = skyAmount === 1 ? '0' : '1';
+      if (skyAmount) drawSky({ amount: skyAmount, elapsed: skyTime, angle, pitch: camera.pitch });
+      const lyric = Math.max(0, (skyAmount - .83) / .17);
+      stage.style.setProperty('--night', skyAmount);
+      stage.style.setProperty('--sky-message', lyric);
+      stage.style.setProperty('--message-rise', `${(1 - lyric) * 9}px`);
+    }
+    if (playing || skyAmount !== target) frame = requestAnimationFrame(render);
   }
 
   function refresh() {
@@ -47,11 +84,19 @@ try {
 
   function applyMotionPreference() {
     playing = !motionPreference.matches;
-    if (!playing) camera.time = Math.max(camera.time, 5);
+    if (!playing) {
+      camera.time = Math.max(camera.time, 5);
+      skyAmount = Number(wishOpen);
+    }
     updateControl();
     refresh();
   }
 
+  wish.addEventListener('click', () => {
+    if (!wishOpen) camera.time = Math.max(camera.time, 4.9);
+    updateWish(!wishOpen);
+    refresh();
+  });
   pause.addEventListener('click', () => {
     playing = !playing;
     updateControl();
@@ -59,6 +104,9 @@ try {
   });
   replay.addEventListener('click', () => {
     Object.assign(camera, { ...rest, time: motionPreference.matches ? 5 : 0 });
+    updateWish(false);
+    skyAmount = 0;
+    skyTime = 0;
     playing = !motionPreference.matches;
     updateControl();
     refresh();

@@ -65,8 +65,8 @@ h1 em { color: #f4c79d; }
   background: conic-gradient(from 120deg at 14% -7%, transparent 0deg, #f5bd7114 12deg, transparent 23deg, #f5bd7110 37deg, transparent 49deg);
   pointer-events: none;
 }
-canvas { position: absolute; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
-canvas:active { cursor: grabbing; }
+#artwork canvas { position: absolute; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+#artwork canvas:active { cursor: grabbing; }
 .fallback { position: absolute; inset: 0; display: grid; place-content: center; color: #e8ba72; font-size: clamp(120px, 35vw, 340px); }
 figcaption { margin: 13px 0 0; color: #d8ad8d; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .motion { display: flex; gap: 6px; }
@@ -95,6 +95,43 @@ dialog p:not(.eyebrow) { font-size: 1.15rem; line-height: 1.5; }
   .dedication { margin: 12px 0 17px; max-width: none; }
   .arrangement { grid-row: 4; }
   .stage { aspect-ratio: .83; max-height: 57svh; }
-  #open-note { margin-top: 13px; justify-self: start; }
+  .gift-actions { margin-top: 13px; }
   figcaption { margin-top: 5px; }
+}
+
+.stage::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: var(--night, 0);
+  background:
+    radial-gradient(ellipse at 53% 46%, #37224794 0%, transparent 50%),
+    radial-gradient(ellipse at 24% 84%, #452257a8 0%, transparent 59%),
+    #0d0c1e;
+}
+.stage::before { opacity: calc(1 - var(--night, 0)); }
+#artwork #sky { pointer-events: none; }
+.gift-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.wish { display: inline-flex; align-items: center; gap: 9px; background: #f5d3a4; border-color: #f5d3a4; color: #2b1711; padding: 12px 14px; }
+.wish span:first-child { font-size: 1rem; line-height: 1; }
+.wish:hover { color: #2b1711; background: #ffe3bd; border-color: #ffe3bd; }
+.wish:focus-visible { outline-color: #32211b; }
+.wish[data-night] { color: #24162b; background: #f2cde3; border-color: #f2cde3; }
+.sky-message {
+  position: absolute;
+  z-index: 1;
+  bottom: 8%;
+  left: 8%;
+  right: 8%;
+  margin: 0;
+  text-align: center;
+  color: #ffe1ef;
+  font-style: italic;
+  font-size: clamp(15px, 2.45vw, 29px);
+  line-height: 1.2;
+  text-shadow: 0 2px 28px #d97bab;
+  pointer-events: none;
+  opacity: var(--sky-message, 0);
+  transform: translateY(var(--message-rise, 0px));
 }

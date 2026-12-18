@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#160d0a">
   <meta name="robots" content="noindex">
-  <title>For You · A Narcissus Bouquet</title>
-  <link rel="stylesheet" href="styles.css?v=3">
-  <script type="module" src="bouquet.js?v=3"></script>
+  <title>For You · A Little Piece of the Sky</title>
+  <link rel="stylesheet" href="styles.css?v=4">
+  <script type="module" src="bouquet.js?v=4"></script>
 </head>
 <body>
   <main class="gift">
@@ -15,17 +15,22 @@
       <p class="eyebrow">An arrangement in code</p>
       <h1>For <em>you.</em></h1>
       <p class="dedication">I thought of you, so I made you flowers.</p>
-      <button type="button" id="open-note" aria-haspopup="dialog" hidden>Open your note <span aria-hidden="true">↗</span></button>
+      <div class="gift-actions">
+        <button type="button" id="wish" class="wish" aria-controls="artwork" hidden><span aria-hidden="true">✦</span><span id="wish-label">Make a wish</span></button>
+        <button type="button" id="open-note" aria-haspopup="dialog" hidden>Open your note <span aria-hidden="true">↗</span></button>
+      </div>
       <noscript><p>I hope these make you smile. With love, Amin.</p></noscript>
     </header>
 
     <figure class="arrangement">
-      <div class="stage">
+      <div class="stage" id="artwork">
         <canvas tabindex="0" role="img" aria-label="A bouquet of ivory narcissus assembling and blooming in golden light. Drag or use the arrow keys to turn it." hidden></canvas>
+        <canvas id="sky" aria-hidden="true" hidden></canvas>
+        <p class="sky-message" aria-hidden="true">If I could, I’d give you the sky, too.</p>
         <div class="fallback" role="img" aria-label="Illustration of an ivory narcissus">✿</div>
       </div>
       <figcaption>
-        <span>Narcissus</span>
+        <span id="artwork-title" aria-live="polite">Narcissus</span>
         <div class="motion" hidden>
           <button type="button" id="pause">Pause</button>
           <button type="button" id="replay">Replay</button>

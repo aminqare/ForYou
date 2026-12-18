@@ -1,4 +1,4 @@
-import { bouquetMesh } from './flowers.js?v=3';
+import { bouquetMesh } from './flowers.js?v=4';
 
 const sceneVertex = `
 attribute vec3 position;
@@ -130,6 +130,7 @@ precision highp float;
 uniform sampler2D image;
 uniform sampler2D type;
 uniform vec2 grid;
+uniform float wish;
 varying vec2 uv;
 void main() {
   vec2 cell = floor(uv * grid);
@@ -149,7 +150,9 @@ void main() {
                        max(texture2D(image, middle + vec2(0., gap.y)).a, texture2D(image, middle - vec2(0., gap.y)).a));
   float contact = 1. - .42 * smoothstep(.022, .145, neighbor - swatch.a);
   vec3 color = clamp(swatch.rgb * (1.32 * contact) + vec3(.024, .014, .008), 0., 1.);
-  gl_FragColor = vec4(color, .19 + .81 * ink);
+  float unweave = smoothstep(random * .42, random * .42 + .55, wish);
+  color = mix(color, vec3(1., .78, .67), .65 * sin(unweave * 3.14159));
+  gl_FragColor = vec4(color, (.19 + .81 * ink) * (1. - unweave));
 }`;
 
 function program(gl, vertex, fragment) {
@@ -215,6 +218,7 @@ export function renderBouquet(canvas) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const corner = gl.getAttribLocation(screen, 'corner');
   const grid = gl.getUniformLocation(screen, 'grid');
+  const wishUniform = gl.getUniformLocation(screen, 'wish');
 
   texture(gl, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, glyphAtlas());
@@ -234,7 +238,7 @@ export function renderBouquet(canvas) {
   let targetWidth = 0;
   let targetHeight = 0;
 
-  return ({ angle, pitch, time }) => {
+  function draw({ angle, pitch, time, wish }) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
@@ -277,10 +281,17 @@ export function renderBouquet(canvas) {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(screen);
     gl.uniform2f(grid, columns, rows);
+    gl.uniform1f(wishUniform, wish);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disableVertexAttribArray(corner);
-  };
+  }
+
+  const origins = [];
+  for (let i = 0; i + stride < vertices.length; i += stride * 237) {
+    if (vertices[i + 12] < 7) origins.push([vertices[i], vertices[i + 1], vertices[i + 2]]);
+  }
+  return { draw, origins };
 }
