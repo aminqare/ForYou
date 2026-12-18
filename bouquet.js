@@ -1,4 +1,4 @@
-import { renderBouquet } from './renderer.js?v=7';
+import { renderBouquet } from './renderer.js?v=8';
 import { createSky } from './sky.js?v=7';
 
 const canvas = document.querySelector('#artwork canvas');
@@ -172,6 +172,13 @@ try {
   new ResizeObserver(refresh).observe(canvas);
   motionPreference.addEventListener('change', applyMotionPreference);
   window.addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previousTime = undefined;
+    } else refresh();
+  });
   applyMotionPreference();
 } catch (error) {
   console.warn('Bouquet rendering is unavailable.', error);

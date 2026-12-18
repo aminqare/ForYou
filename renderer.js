@@ -164,6 +164,7 @@ uniform sampler2D image;
 uniform sampler2D type;
 uniform vec2 grid;
 uniform float wish;
+uniform float softness;
 varying vec2 uv;
 void main() {
   vec2 cell = floor(uv * grid);
@@ -182,13 +183,13 @@ void main() {
   float neighbor = max(max(texture2D(image, middle + vec2(gap.x, 0.)).a, texture2D(image, middle - vec2(gap.x, 0.)).a),
                        max(texture2D(image, middle + vec2(0., gap.y)).a, texture2D(image, middle - vec2(0., gap.y)).a));
   float contact = 1. - .42 * smoothstep(.022, .145, neighbor - swatch.a);
-  vec3 color = clamp(swatch.rgb * (1.32 * contact) + vec3(.024, .014, .008), 0., 1.);
+  vec3 color = clamp(mix(swatch.rgb, texture2D(image, uv).rgb, softness) * (1.32 * contact) + vec3(.024, .014, .008), 0., 1.);
   float release = .066 + .475 * middle.y + .065 * sin(middle.x * 14. + middle.y * 5.) + .064 * random;
   float unweave = smoothstep(release, release + .17, wish);
   float seam = exp(-pow((wish - release + .015) / .048, 2.)) * smoothstep(.015, .079, wish);
   vec3 molten = mix(vec3(1., .51, .33), vec3(1., .94, .73), ink);
   color = mix(color, molten, .97 * seam);
-  float opacity = max(.19 + .81 * ink, seam * .79) * (1. - unweave);
+  float opacity = max(mix(.19 + .81 * ink, .66 + .34 * ink, softness), seam * .79) * (1. - unweave);
   gl_FragColor = vec4(color, opacity);
 }`;
 
@@ -257,6 +258,7 @@ export function renderBouquet(canvas) {
   const corner = gl.getAttribLocation(screen, 'corner');
   const grid = gl.getUniformLocation(screen, 'grid');
   const wishUniform = gl.getUniformLocation(screen, 'wish');
+  const softness = gl.getUniformLocation(screen, 'softness');
 
   texture(gl, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, glyphAtlas());
@@ -288,7 +290,7 @@ export function renderBouquet(canvas) {
       canvas.height = displayHeight;
     }
 
-    const rows = Math.max(81, Math.min(134, Math.round(height / 4.7)));
+    const rows = Math.max(110, Math.min(190, Math.round(height / 3.35)));
     const columns = Math.round(rows * width / height * 1.36);
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     if (targetWidth !== columns * 2 || targetHeight !== rows * 2) {
@@ -321,6 +323,7 @@ export function renderBouquet(canvas) {
     gl.useProgram(screen);
     gl.uniform2f(grid, columns, rows);
     gl.uniform1f(wishUniform, wish);
+    gl.uniform1f(softness, width < 500 ? .84 : .42);
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
