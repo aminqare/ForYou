@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#160d0a">
   <meta name="robots" content="noindex">
-  <title>For You · A Little Piece of the Sky</title>
-  <link rel="stylesheet" href="styles.css?v=4">
-  <script type="module" src="bouquet.js?v=4"></script>
+  <title>For نرگس · A Little Piece of the Sky</title>
+  <link rel="stylesheet" href="styles.css?v=5">
+  <script type="module" src="bouquet.js?v=5"></script>
 </head>
 <body>
   <main class="gift">
     <header class="intro">
       <p class="eyebrow">An arrangement in code</p>
-      <h1>For <em>you.</em></h1>
+      <h1>For <bdi class="persian" lang="fa" dir="rtl">نرگس</bdi></h1>
       <p class="dedication">I thought of you, so I made you flowers.</p>
       <div class="gift-actions">
         <button type="button" id="wish" class="wish" aria-controls="artwork" hidden><span aria-hidden="true">✦</span><span id="wish-label">Make a wish</span></button>
@@ -26,7 +26,16 @@
       <div class="stage" id="artwork">
         <canvas tabindex="0" role="img" aria-label="A bouquet of ivory narcissus assembling and blooming in golden light. Drag or use the arrow keys to turn it." hidden></canvas>
         <canvas id="sky" aria-hidden="true" hidden></canvas>
+        <bdi class="sky-name persian" lang="fa" dir="rtl" aria-hidden="true">نرگس</bdi>
         <p class="sky-message" aria-hidden="true">If I could, I’d give you the sky, too.</p>
+        <div class="soundtrack" role="group" aria-label="The songs I dedicated to you" hidden>
+          <a class="track" href="https://music.apple.com/us/song/1781316886" target="_blank" rel="noopener noreferrer">
+            <span class="track-star" aria-hidden="true">✦</span><span><strong>luther</strong><small>Kendrick Lamar &amp; SZA</small></span><span class="track-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="track" href="https://music.apple.com/us/song/1623855343" target="_blank" rel="noopener noreferrer">
+            <span class="track-star" aria-hidden="true">✦</span><span><strong>Die Hard</strong><small>Kendrick Lamar, Blxst &amp; Amanda Reifer</small></span><span class="track-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
         <div class="fallback" role="img" aria-label="Illustration of an ivory narcissus">✿</div>
       </div>
       <figcaption>
@@ -42,10 +51,10 @@
   <dialog aria-labelledby="note-title">
     <form method="dialog"><button type="submit" class="close" aria-label="Close note" autofocus>×</button></form>
     <p class="eyebrow">A little note</p>
-    <h2 id="note-title">My love,</h2>
-    <p>I wanted to send you flowers you could keep. So here are a few narcissus, grown one little character at a time.</p>
-    <p>I hope they make you smile.</p>
-    <p class="signoff">With love,<br>Amin</p>
+    <h2 id="note-title"><bdi class="persian" lang="fa" dir="rtl">نرگس جان،</bdi></h2>
+    <p>Ever since I dedicated <i>luther</i> and <i>Die Hard</i> to you, they’ve sounded like you to me. I was trying to tell you something simple. I love you so much.</p>
+    <p>I love that physics makes you curious about how the world works. I’m proud of you, and I wanted you to have a little sky where even the orbits were made for you.</p>
+    <p class="signoff"><bdi class="persian" lang="fa" dir="rtl">دوستت دارم.</bdi><br>Amin</p>
   </dialog>
 </body>
 </html>

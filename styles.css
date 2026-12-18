@@ -135,3 +135,71 @@ dialog p:not(.eyebrow) { font-size: 1.15rem; line-height: 1.5; }
   opacity: var(--sky-message, 0);
   transform: translateY(var(--message-rise, 0px));
 }
+
+.persian {
+  font-family: 'Geeza Pro', 'Noto Naskh Arabic', 'Segoe UI', Tahoma, sans-serif;
+  letter-spacing: normal;
+  font-style: normal;
+}
+h1 .persian { color: #f4c79d; font-size: .90em; }
+dialog { max-height: calc(100svh - 32px); overflow: auto; }
+dialog .signoff .persian { display: inline-block; margin-bottom: .28em; font-size: 1.08em; }
+.sky-name {
+  position: absolute;
+  inset: 38% 10% auto;
+  z-index: 1;
+  display: block;
+  transform: translateY(-50%);
+  text-align: center;
+  color: #fff0dd;
+  font-size: clamp(42px, 7.8vw, 95px);
+  font-weight: 600;
+  line-height: 1.25;
+  text-shadow: 0 0 13px #f8afa3ac, 0 0 30px #c57cdab0, 0 1px 5px #291830;
+  opacity: var(--name-reveal, 0);
+  pointer-events: none;
+}
+.sky-message { bottom: 20%; }
+.soundtrack {
+  position: absolute;
+  z-index: 2;
+  bottom: 4.6%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  width: max-content;
+  display: grid;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  gap: 7px;
+  opacity: var(--track-reveal, 0);
+}
+.track {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #edb7cd63;
+  border-radius: 2px;
+  background: #181124e8;
+  color: #ffeadc;
+  text-decoration: none;
+}
+.track:hover, .track:focus-visible { background: #35213f; border-color: #ffd1e3; }
+.track:focus-visible { outline: 2px solid #f7badb; outline-offset: 2px; }
+.track strong, .track small { display: block; }
+.track strong { font-size: .94rem; font-weight: normal; }
+.track small { margin-top: 2px; color: #e5bed0; font: .56rem / 1.22 var(--mono); }
+.track-star { color: #ffd584; text-shadow: 0 0 12px #ffd584; font-size: .81rem; }
+.track:nth-child(2) .track-star { color: #f2a7ec; text-shadow: 0 0 12px #f2a7ec; }
+.track-arrow { opacity: .8; font: .7rem var(--mono); }
+
+@media (max-width: 700px) {
+  .sky-name { font-size: clamp(39px, 13vw, 72px); }
+  .track { gap: 6px; padding: 7px; }
+}
+@media (max-width: 360px) {
+  .track-arrow { display: none; }
+  .track { grid-template-columns: auto minmax(0, 1fr); }
+}

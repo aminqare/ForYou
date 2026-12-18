@@ -31,7 +31,51 @@ function projectedOrigin(point, angle, pitch, width, height) {
   return [width / 2 + scale * rotatedX, height / 2 - scale * (rotatedY + .01)];
 }
 
-export function createSky(canvas, origins) {
+const orbits = [
+  { axis: 1.44, eccentricity: .24, tilt: .32, phase: .65, color: '#ffd584' },
+  { axis: 1.56, eccentricity: .16, tilt: -.30, phase: 2.62, color: '#f2a7ec' },
+];
+
+function orbitPoint(orbit, anomaly) {
+  const x = orbit.axis * (Math.cos(anomaly) - orbit.eccentricity);
+  const y = orbit.axis * Math.sqrt(1 - orbit.eccentricity ** 2) * Math.sin(anomaly) * .24;
+  const c = Math.cos(orbit.tilt);
+  const s = Math.sin(orbit.tilt);
+  return [x * c - y * s, x * s + y * c];
+}
+
+// Kepler's equation lets each light move faster near the shared focus.
+function orbitalAnomaly(mean, eccentricity) {
+  let anomaly = mean;
+  for (let step = 0; step < 4; step++) {
+    anomaly -= (anomaly - eccentricity * Math.sin(anomaly) - mean) / (1 - eccentricity * Math.cos(anomaly));
+  }
+  return anomaly;
+}
+
+function nameStars(name, random) {
+  const mask = document.createElement('canvas');
+  mask.width = 225;
+  mask.height = 112;
+  const pen = mask.getContext('2d');
+  if (!pen) return [];
+  pen.font = 'bold 67px "Geeza Pro", "Noto Naskh Arabic", Tahoma, sans-serif';
+  pen.direction = 'rtl';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.fillText(name, mask.width / 2, mask.height / 2);
+  const pixels = pen.getImageData(0, 0, mask.width, mask.height).data;
+  const stars = [];
+  for (let y = 0; y < mask.height; y += 3) {
+    for (let x = 0; x < mask.width; x += 3) {
+      if (pixels[(y * mask.width + x) * 4 + 3] < 128) continue;
+      stars.push({ x: (x - mask.width / 2) / 67, y: (y - mask.height / 2) / 67, phase: random() * TAU, delay: random() * .12 });
+    }
+  }
+  return stars;
+}
+
+export function createSky(canvas, origins, name) {
   const context = canvas.getContext('2d');
   if (!context) return null;
   const random = randomize(7349);
@@ -51,11 +95,12 @@ export function createSky(canvas, origins) {
       size: .30 + random() ** 4 * (outer ? 1.70 : 1.44),
     };
   });
+  const inscription = nameStars(name, random);
   const background = Array.from({ length: 155 }, () => ({
     x: random(), y: random(), size: .35 + random() ** 4 * 1.55, phase: random() * TAU,
   }));
 
-  return function draw({ amount, elapsed, angle, pitch }) {
+  return function draw({ amount, elapsed, angle, pitch, featuredTrack }) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
@@ -72,9 +117,9 @@ export function createSky(canvas, origins) {
 
     const night = smooth(.20, .91, amount);
     const light = smooth(.12, .39, amount);
-    const scale = Math.min(width * .31, height * .30);
+    const scale = Math.min(width * .285, height * .267);
     const centerX = width * .5;
-    const centerY = height * .45;
+    const centerY = height * .38;
     const beat = 1 + .027 * Math.max(0, Math.sin(elapsed * 3.1)) ** 5;
     const turn = .12 * Math.sin(elapsed * .46) + .32 * Math.sin(angle * .68);
     const turnCos = Math.cos(turn);
@@ -104,27 +149,50 @@ export function createSky(canvas, origins) {
         context.fillRect(star.x * width, star.y * height, star.size, star.size);
       }
 
-      // A pair of tilted rings traces the space around the heart.
-      for (let ring = 0; ring < 2; ring++) {
-        const tilt = ring ? -.31 : .29;
-        const offset = ring ? .18 : -.08;
-        context.lineWidth = .65;
-        context.strokeStyle = ring ? '#9b89d7' : '#e7a5c3';
-        context.globalAlpha = night * .22;
+      orbits.forEach((orbit, index) => {
+        const featured = index === featuredTrack;
+        const mean = orbit.phase + elapsed * .69 / orbit.axis ** 1.5;
+        const arrival = smooth(.47 + index * .09, .95, amount);
+        const path = (point, radius, opacity) => {
+          context.globalAlpha = opacity * night * arrival;
+          context.fillStyle = orbit.color;
+          context.beginPath();
+          context.arc(centerX + point[0] * scale, centerY + point[1] * scale, radius, 0, TAU);
+          context.fill();
+        };
+        context.lineWidth = featured ? 1.3 : .74;
+        context.strokeStyle = orbit.color;
+        context.globalAlpha = (featured ? .60 : .36) * night * arrival;
         context.beginPath();
-        context.ellipse(centerX, centerY + offset * scale, scale * (1.37 + ring * .10), scale * .275, tilt, 0, TAU);
-        context.stroke();
-        for (let spark = 0; spark < 24; spark++) {
-          const phase = spark * TAU / 24 + elapsed * (ring ? -.16 : .24);
-          const x = scale * (1.37 + ring * .10) * Math.cos(phase);
-          const y = scale * .275 * Math.sin(phase);
-          const px = centerX + x * Math.cos(tilt) - y * Math.sin(tilt);
-          const py = centerY + offset * scale + x * Math.sin(tilt) + y * Math.cos(tilt);
-          context.globalAlpha = night * (.40 + .37 * Math.sin(phase * 3) ** 2);
-          context.fillStyle = palette[(spark + ring) % palette.length];
-          context.fillRect(px, py, spark % 5 === 0 ? 1.8 : .85, .95);
+        for (let step = 0; step <= 80; step++) {
+          const [x, y] = orbitPoint(orbit, orbit.phase + step / 80 * TAU * arrival);
+          context.lineTo(centerX + x * scale, centerY + y * scale);
         }
-      }
+        context.stroke();
+        if (featured) {
+          // Equal intervals of mean anomaly sweep equal areas about the focus.
+          context.fillStyle = orbit.color;
+          for (let interval = 0; interval < 3; interval++) {
+            context.globalAlpha = (.08 + interval * .055) * night * arrival;
+            context.beginPath();
+            context.moveTo(centerX, centerY);
+            for (let division = 0; division <= 12; division++) {
+              const timeStep = mean + (interval - 3 + division / 12) * .20;
+              const sector = orbitPoint(orbit, orbitalAnomaly(timeStep, orbit.eccentricity));
+              context.lineTo(centerX + sector[0] * scale, centerY + sector[1] * scale);
+            }
+            context.fill();
+          }
+        }
+        for (let tail = 13; tail > 0; tail--) {
+          const trail = orbitalAnomaly(mean - .044 * tail, orbit.eccentricity);
+          path(orbitPoint(orbit, trail), .6 + (13 - tail) * .13, .64 - tail * .044);
+        }
+        const lightPoint = orbitPoint(orbit, orbitalAnomaly(mean, orbit.eccentricity));
+        path(lightPoint, featured ? 13 : 8, .13);
+        path(lightPoint, featured ? 7 : 4.8, .23);
+        path(lightPoint, featured ? 3.7 : 2.7, 1);
+      });
     }
 
     context.globalCompositeOperation = 'lighter';
@@ -152,6 +220,17 @@ export function createSky(canvas, origins) {
         context.arc(x, y, radius * 2.6, 0, TAU);
         context.fill();
       }
+    }
+    const ink = smooth(.58, .76, amount) * (1 - .74 * smooth(.89, 1, amount));
+    const fontScale = Math.min(scale * .60, 96);
+    context.fillStyle = '#ffd9ab';
+    for (const dot of inscription) {
+      const settle = smooth(.54 + dot.delay, .94 + dot.delay * .38, amount);
+      const drift = (1 - settle) * scale * (.53 + dot.delay * 3);
+      const x = centerX + dot.x * fontScale + Math.cos(dot.phase + settle * 3.2) * drift;
+      const y = centerY + dot.y * fontScale + Math.sin(dot.phase + settle * 3.2) * drift;
+      context.globalAlpha = ink * (.31 + .25 * Math.sin(dot.phase + elapsed));
+      context.fillRect(x, y, 1.35, 1.35);
     }
     context.globalCompositeOperation = 'source-over';
     context.globalAlpha = 1;
