@@ -203,3 +203,20 @@ dialog .signoff .persian { display: inline-block; margin-bottom: .28em; font-siz
   .track-arrow { display: none; }
   .track { grid-template-columns: auto minmax(0, 1fr); }
 }
+
+.stage {
+  border-color: rgb(229 184 151 / calc(.22 + var(--edge-light, 0) * .30));
+  box-shadow: 0 25px 86px #0805048c, 0 0 56px rgb(238 139 160 / calc(var(--edge-light, 0) * .21));
+}
+.stage::after {
+  background:
+    radial-gradient(ellipse at 51% 36%, #231b49b3 0%, transparent 61%),
+    radial-gradient(ellipse at 18% 82%, #4824519c 0%, transparent 66%), #0b091e;
+}
+.sky-name {
+  color: #fff3df;
+  text-shadow: 0 0 10px #f8afa3cb, 0 0 27px #e988b8c9, 0 0 56px #aa82ff9c, 0 2px 7px #190b31;
+}
+.track {
+  box-shadow: inset 0 1px #ffe1d614, 0 4px 19px #0a071564;
+}

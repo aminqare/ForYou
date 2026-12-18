@@ -8,6 +8,7 @@ attribute vec3 pivot;
 attribute float motion;
 uniform vec2 turn;
 uniform float aspect;
+uniform float approach;
 uniform mediump float time;
 varying vec3 material;
 varying vec3 lightNormal;
@@ -89,7 +90,7 @@ void main() {
   world = point;
   material = pigment;
   lightNormal = direction;
-  float distance = 7.8 + .74 * (1. - smoothstep(.15, 4.5, time)) - point.z;
+  float distance = 7.8 + .74 * (1. - smoothstep(.15, 4.5, time)) - .58 * approach - point.z;
   float lens = 3.12;
   gl_Position = vec4(point.x * lens / aspect, (point.y + .01) * lens, distance * 1.01 - .4, distance);
 }`;
@@ -150,9 +151,13 @@ void main() {
                        max(texture2D(image, middle + vec2(0., gap.y)).a, texture2D(image, middle - vec2(0., gap.y)).a));
   float contact = 1. - .42 * smoothstep(.022, .145, neighbor - swatch.a);
   vec3 color = clamp(swatch.rgb * (1.32 * contact) + vec3(.024, .014, .008), 0., 1.);
-  float unweave = smoothstep(random * .42, random * .42 + .55, wish);
-  color = mix(color, vec3(1., .78, .67), .65 * sin(unweave * 3.14159));
-  gl_FragColor = vec4(color, (.19 + .81 * ink) * (1. - unweave));
+  float release = .066 + .475 * middle.y + .065 * sin(middle.x * 14. + middle.y * 5.) + .064 * random;
+  float unweave = smoothstep(release, release + .17, wish);
+  float seam = exp(-pow((wish - release + .015) / .048, 2.)) * smoothstep(.015, .079, wish);
+  vec3 molten = mix(vec3(1., .51, .33), vec3(1., .94, .73), ink);
+  color = mix(color, molten, .97 * seam);
+  float opacity = max(.19 + .81 * ink, seam * .79) * (1. - unweave);
+  gl_FragColor = vec4(color, opacity);
 }`;
 
 function program(gl, vertex, fragment) {
@@ -211,7 +216,7 @@ export function renderBouquet(canvas) {
   const attributes = ['position', 'normal', 'pigment', 'pivot', 'motion'].map((name, i) => ({
     location: gl.getAttribLocation(scene, name), count: i === 4 ? 1 : 3, offset: i * 12,
   }));
-  const sceneUniforms = Object.fromEntries(['turn', 'aspect', 'time'].map(name => [name, gl.getUniformLocation(scene, name)]));
+  const sceneUniforms = Object.fromEntries(['turn', 'aspect', 'time', 'approach'].map(name => [name, gl.getUniformLocation(scene, name)]));
 
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -238,7 +243,7 @@ export function renderBouquet(canvas) {
   let targetWidth = 0;
   let targetHeight = 0;
 
-  function draw({ angle, pitch, time, wish }) {
+  function draw({ angle, pitch, time, wish, approach }) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
@@ -267,6 +272,7 @@ export function renderBouquet(canvas) {
     gl.uniform2f(sceneUniforms.turn, angle, pitch);
     gl.uniform1f(sceneUniforms.aspect, width / height);
     gl.uniform1f(sceneUniforms.time, time);
+    gl.uniform1f(sceneUniforms.approach, approach);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
     for (const { location, count, offset } of attributes) {
       gl.enableVertexAttribArray(location);

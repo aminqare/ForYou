@@ -1,5 +1,5 @@
-import { renderBouquet } from './renderer.js?v=4';
-import { createSky } from './sky.js?v=5';
+import { renderBouquet } from './renderer.js?v=6';
+import { createSky } from './sky.js?v=6';
 
 const canvas = document.querySelector('#artwork canvas');
 const skyCanvas = document.querySelector('#sky');
@@ -21,6 +21,11 @@ openNote.addEventListener('click', () => dialog.showModal());
 const rest = { angle: 0, pitch: .25, time: 0 };
 const camera = { ...rest };
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+
+function ease(from, to, value) {
+  const progress = Math.max(0, Math.min(1, (value - from) / (to - from)));
+  return progress * progress * (3 - 2 * progress);
+}
 
 try {
   const { draw, origins } = renderBouquet(canvas);
@@ -59,25 +64,30 @@ try {
     const elapsed = previousTime === undefined ? 0 : Math.min((now - previousTime) / 1000, .083);
     previousTime = now;
     const target = Number(wishOpen);
-    if (skyAmount !== target) {
-      skyAmount = wishOpen ? Math.min(1, skyAmount + elapsed / 2.9) : Math.max(0, skyAmount - elapsed / 1.7);
+    if (wishOpen && !skyAmount && camera.time < 4.9) {
+      camera.time = Math.min(4.9, camera.time + elapsed * 3.45);
+    } else if (skyAmount !== target) {
+      skyAmount = wishOpen ? Math.min(1, skyAmount + elapsed / 5.15) : Math.max(0, skyAmount - elapsed / 2.7);
     }
     if (playing && !skyAmount && !wishOpen) camera.time += elapsed;
     if (playing && skyAmount) skyTime += elapsed;
-    const rock = .39 * Math.sin((camera.time - 4.6) * .63);
-    const angle = camera.angle + rock;
-    if (skyAmount < 1) draw({ ...camera, angle, wish: skyAmount });
+    const rock = .34 * Math.sin((camera.time - 4.6) * .63);
+    const approach = ease(0, .39, skyAmount) * (1 - ease(.40, .80, skyAmount));
+    const angle = camera.angle + rock + .28 * approach;
+    const pitch = camera.pitch - .12 * approach + .08 * (1 - ease(.1, 4.5, camera.time));
+    if (skyAmount < 1) draw({ time: camera.time, pitch, angle, wish: skyAmount, approach });
     if (drawSky) {
       skyCanvas.hidden = skyAmount === 0;
       canvas.style.opacity = skyAmount === 1 ? '0' : '1';
-      if (skyAmount) drawSky({ amount: skyAmount, elapsed: skyTime, angle, pitch: camera.pitch, featuredTrack });
-      const lyric = Math.max(0, (skyAmount - .83) / .17);
-      stage.style.setProperty('--night', skyAmount);
+      if (skyAmount) drawSky({ amount: skyAmount, elapsed: skyTime, angle, pitch, approach, featuredTrack });
+      const lyric = ease(.86, .995, skyAmount);
+      stage.style.setProperty('--night', ease(.13, .93, skyAmount));
+      stage.style.setProperty('--edge-light', approach);
       stage.style.setProperty('--sky-message', lyric);
-      stage.style.setProperty('--name-reveal', Math.max(0, (skyAmount - .77) / .23));
-      stage.style.setProperty('--track-reveal', Math.max(.76, lyric));
-      soundtrack.hidden = skyAmount < .91;
-      stage.style.setProperty('--message-rise', `${(1 - lyric) * 9}px`);
+      stage.style.setProperty('--name-reveal', ease(.855, 1, skyAmount));
+      stage.style.setProperty('--track-reveal', ease(.91, .995, skyAmount));
+      soundtrack.hidden = skyAmount < .942;
+      stage.style.setProperty('--message-rise', `${(1 - lyric) * 11}px`);
     }
     if (playing || skyAmount !== target) frame = requestAnimationFrame(render);
   }
@@ -115,7 +125,7 @@ try {
   soundtrack.addEventListener('pointerleave', highlightTrack);
 
   wish.addEventListener('click', () => {
-    if (!wishOpen) camera.time = Math.max(camera.time, 4.9);
+    if (!wishOpen && motionPreference.matches) camera.time = Math.max(camera.time, 4.9);
     updateWish(!wishOpen);
     refresh();
   });
@@ -125,9 +135,12 @@ try {
     refresh();
   });
   replay.addEventListener('click', () => {
-    Object.assign(camera, { ...rest, time: motionPreference.matches ? 5 : 0 });
-    updateWish(false);
-    skyAmount = 0;
+    if (wishOpen) {
+      skyAmount = motionPreference.matches ? 1 : 0;
+    } else {
+      Object.assign(camera, { ...rest, time: motionPreference.matches ? 5 : 0 });
+      skyAmount = 0;
+    }
     skyTime = 0;
     playing = !motionPreference.matches;
     updateControl();
