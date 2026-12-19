@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#181427">
   <meta name="robots" content="noindex">
   <title>Our Tree · For Narges</title>
-  <link rel="stylesheet" href="tree.css">
-  <script type="module" src="tree.js"></script>
+  <link rel="stylesheet" href="tree.css?v=2">
+  <script type="module" src="tree.js?v=2"></script>
 </head>
 <body>
   <main>
@@ -19,6 +19,7 @@
     <figure>
       <canvas width="380" height="420" role="img" aria-label="An illustrated tree on a moonlit hill"></canvas>
       <figcaption id="season">Moonlit garden</figcaption>
+      <button id="lantern" type="button">✧ Send a wish</button>
     </figure>
     <section class="panel" aria-label="Tree controls">
       <form>
@@ -28,7 +29,7 @@
       <div id="timeline" hidden>
         <div class="row"><label for="years">Preview its growth</label><output for="years" id="preview-age"></output></div>
         <input id="years" type="range" min="0" max="18263" value="0">
-        <div class="row actions"><button id="today" type="button">Back to today</button><button id="share" type="button">Copy our tree link</button></div>
+        <div class="row actions"><button id="timelapse" type="button">Play 50 years</button><button id="today" type="button">Back to today</button><button id="share" type="button">Copy our tree link</button></div>
         <input id="share-url" aria-label="Shareable tree link" readonly hidden>
       </div>
       <p id="status" role="status"></p>

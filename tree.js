@@ -9,6 +9,11 @@ const previewAge = document.querySelector('#preview-age');
 const season = document.querySelector('#season');
 const status = document.querySelector('#status');
 const shareUrl = document.querySelector('#share-url');
+const timelapse = document.querySelector('#timelapse');
+const tourStops = [0, 92, 184, 276, 365, 730, 1826, 3652, 9131, maxAge];
+const wishes = [];
+let tourStart;
+let tourIndex = -1;
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -39,10 +44,10 @@ function seeded(seed) {
 const random = seeded(91);
 const stars = Array.from({ length: 95 }, () => [random(), random() * .78, random(), random() * 6.28]);
 const palettes = [
-  ['Winter', '#a8a6da', '#dedaf9', '#f0d7e5'],
-  ['Spring', '#a84271', '#eb91a9', '#ffe0c9'],
-  ['Summer', '#317568', '#68ac8a', '#b9db9a'],
-  ['Autumn', '#9d4f54', '#df885d', '#ffd191'],
+  ['Winter', '#a8a6da', '#dedaf9', '#f0d7e5', '#25436b'],
+  ['Spring', '#a84271', '#eb91a9', '#ffe0c9', '#67395c'],
+  ['Summer', '#317568', '#68ac8a', '#b9db9a', '#21505a'],
+  ['Autumn', '#9d4f54', '#df885d', '#ffd191', '#79464a'],
 ];
 
 function update() {
@@ -74,7 +79,7 @@ function paint(seconds) {
   displayed = reducedMotion.matches ? target : displayed + (target - displayed) * .075;
   const sky = ctx.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, '#15162e');
-  sky.addColorStop(.65, '#3f2a52');
+  sky.addColorStop(.65, scene.palette[4]);
   sky.addColorStop(1, '#b36d83');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, height);
@@ -104,9 +109,34 @@ function paint(seconds) {
     ctx.fill();
   }
 
-  const branchRandom = seeded(208);
+  // Moonlight travels across a little pond at the foot of the tree.
+  ctx.fillStyle = '#29354b';
+  ctx.beginPath();
+  ctx.ellipse(281, 365, 99, 15, -.04, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 1;
+  for (let line = 0; line < 11; line++) {
+    const drift = Math.sin(line * 2.8 + phase * 1.6) * 8;
+    const span = 7 + line * 2.6;
+    ctx.strokeStyle = line % 3 === 0 ? '#e8af9a92' : '#9d8ed278';
+    ctx.beginPath();
+    ctx.moveTo(287 + drift - span, 354 + line * 1.8);
+    ctx.lineTo(287 + drift + span, 354 + line * 1.8);
+    ctx.stroke();
+  }
+
+  const meadow = seeded(214);
+  for (let i = 0; i < 32; i++) {
+    const x = 14 + meadow() * 350;
+    const y = 378 + meadow() * 33;
+    const stem = 3 + meadow() * 8;
+    ctx.fillStyle = '#53636a';
+    ctx.fillRect(x, y - stem, 1, stem);
+    ctx.fillStyle = scene.palette[1 + i % 3];
+    ctx.fillRect(x - 1, y - stem - 1, 3, 2);
+  }
   const leaves = [];
-  function branch(x, y, angle, length, weight, level) {
+  function branch(x, y, angle, length, weight, level, id) {
     const growth = Math.min(1, Math.max(0, displayed * 6 - level * .82));
     const bend = Math.sin(phase * 1.2 + level + x * .02) * level * .004;
     const endX = x + Math.sin(angle + bend) * length * growth;
@@ -119,13 +149,13 @@ function paint(seconds) {
     ctx.quadraticCurveTo(x + (endX - x) * .27, y + (endY - y) * .61, endX, endY);
     ctx.stroke();
     if (level < 6 && growth >= .98) {
-      const fork = .25 + branchRandom() * .38;
-      branch(endX, endY, angle - fork, length * .76, weight * .68, level + 1);
-      branch(endX, endY, angle + fork * 1.12, length * .79, weight * .66, level + 1);
+      const fork = .25 + seeded(208 + (id * 2654435761 >>> 0))() * .38;
+      branch(endX, endY, angle - fork, length * .76, weight * .68, level + 1, id * 2);
+      branch(endX, endY, angle + fork * 1.12, length * .79, weight * .66, level + 1, id * 2 + 1);
     }
     if (level >= 2 && growth > .12) leaves.push([endX, endY, level, growth]);
   }
-  branch(190, 365, -.055, 78, 13, 0);
+  branch(190, 365, -.055, 78, 13, 0, 1);
 
   const leafRandom = seeded(901);
   const winter = scene.palette[0] === 'Winter';
@@ -147,12 +177,43 @@ function paint(seconds) {
     ctx.fillStyle = i % 3 ? '#f5bcaaab' : '#ffebbe';
     ctx.fillRect(x, y, 1.4, 1.4);
   }
+
+  for (const wish of wishes) {
+    const travel = reducedMotion.matches ? .42 : Math.min(1, (seconds - wish.time) / 7);
+    const x = wish.x + Math.sin(travel * 6 + wish.x) * 14 * travel;
+    const y = wish.y - travel * (wish.y + 12);
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, 27);
+    glow.addColorStop(0, '#ffc978a3');
+    glow.addColorStop(1, '#ffc97800');
+    ctx.globalAlpha = Math.min(1, (1 - travel) * 3);
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - 27, y - 27, 54, 54);
+    ctx.fillStyle = '#ffc17f';
+    ctx.beginPath();
+    ctx.roundRect(x - 4, y - 5, 8, 11, 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff0ac';
+    ctx.fillRect(x - 2, y, 4, 4);
+    ctx.globalAlpha = 1;
+  }
 }
 
 function tick(timestamp) {
+  if (tourStart !== undefined) {
+    const next = Math.min(tourStops.length - 1, Math.floor((timestamp - tourStart) / 1400));
+    if (tourIndex !== next) {
+      tourIndex = next;
+      preview = tourStops[next];
+      scene = update();
+      if (next === tourStops.length - 1) stopTour();
+    }
+  }
   if (today() !== lastDay) scene = update();
+  if (!reducedMotion.matches) {
+    while (wishes.length && timestamp / 1000 - wishes[0].time >= 7) wishes.shift();
+  }
   paint(timestamp / 1000);
-  frame = reducedMotion.matches || document.hidden ? undefined : requestAnimationFrame(tick);
+  frame = document.hidden || (reducedMotion.matches && tourStart === undefined) ? undefined : requestAnimationFrame(tick);
 }
 
 function refresh() {
@@ -161,6 +222,7 @@ function refresh() {
 }
 
 function load() {
+  stopTour();
   const fromLink = new URL(location.href).searchParams.get('since');
   let saved;
   try { saved = localStorage.getItem('for-you-planted'); } catch {}
@@ -178,6 +240,7 @@ form.addEventListener('submit', event => {
   url.searchParams.set('since', planted.value);
   history.pushState(null, '', url);
   try { localStorage.setItem('for-you-planted', planted.value); } catch {}
+  stopTour();
   start = chosen;
   preview = undefined;
   displayed = 0;
@@ -186,11 +249,43 @@ form.addEventListener('submit', event => {
   refresh();
 });
 
+function stopTour() {
+  tourStart = undefined;
+  tourIndex = -1;
+  timelapse.textContent = 'Play 50 years';
+}
+
+timelapse.addEventListener('click', () => {
+  if (tourStart !== undefined) {
+    stopTour();
+  } else {
+    tourStart = performance.now();
+    timelapse.textContent = 'Stop time-lapse';
+    refresh();
+  }
+});
+
+function sendWish(x, y) {
+  wishes.push({ x, y, time: performance.now() / 1000 });
+  if (wishes.length > 12) wishes.shift();
+  status.textContent = 'A wish is in the sky.';
+  refresh();
+}
+
+document.querySelector('#lantern').addEventListener('click', () => sendWish(154, 345));
+canvas.addEventListener('click', event => {
+  const bounds = canvas.getBoundingClientRect();
+  sendWish((event.clientX - bounds.left) / bounds.width * canvas.width,
+    (event.clientY - bounds.top) / bounds.height * canvas.height);
+});
+
 years.addEventListener('input', () => {
+  stopTour();
   preview = Number(years.value);
   refresh();
 });
 document.querySelector('#today').addEventListener('click', () => {
+  stopTour();
   preview = undefined;
   refresh();
 });

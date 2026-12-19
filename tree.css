@@ -37,3 +37,17 @@ output, #status { color: #f1c6be; }
 @media (max-width: 600px) {
   canvas { max-height: 54svh; object-fit: contain; }
 }
+
+#lantern {
+  position: absolute;
+  bottom: 13px;
+  right: 12px;
+  color: #ffe8c9;
+  background: #22192eea;
+  border-radius: 30px;
+  border-color: #f8c58b9c;
+}
+#lantern:hover, #lantern:focus-visible { background: #583749; }
+figcaption { bottom: 28px; }
+.actions { flex-wrap: wrap; justify-content: start; }
+.actions button { flex: 1 0 auto; }
