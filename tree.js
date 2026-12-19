@@ -1,3 +1,4 @@
+import { drawStarGame } from './garden-show.js';
 const day = 86_400_000;
 const maxAge = 18_263;
 const form = document.querySelector('form');
@@ -213,6 +214,7 @@ function tick(timestamp) {
     while (wishes.length && timestamp / 1000 - wishes[0].time >= 7) wishes.shift();
   }
   paint(timestamp / 1000);
+  drawStarGame(ctx, timestamp / 1000, reducedMotion.matches);
   frame = document.hidden || (reducedMotion.matches && tourStart === undefined) ? undefined : requestAnimationFrame(tick);
 }
 
@@ -272,6 +274,7 @@ function sendWish(x, y) {
   refresh();
 }
 
+document.addEventListener('garden-update', refresh);
 document.querySelector('#lantern').addEventListener('click', () => sendWish(154, 345));
 canvas.addEventListener('click', event => {
   const bounds = canvas.getBoundingClientRect();

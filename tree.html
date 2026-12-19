@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#181427">
   <meta name="robots" content="noindex">
   <title>Our Tree · For Narges</title>
-  <link rel="stylesheet" href="tree.css?v=2">
-  <script type="module" src="tree.js?v=2"></script>
+  <link rel="stylesheet" href="tree.css?v=3">
+  <script type="module" src="tree.js?v=3"></script>
 </head>
 <body>
   <main>
@@ -17,7 +17,12 @@
       <p id="age" aria-live="polite">A tree for Amin and Narges.</p>
     </header>
     <figure>
-      <canvas width="380" height="420" role="img" aria-label="An illustrated tree on a moonlit hill"></canvas>
+      <div class="garden-scene">
+        <canvas width="380" height="420" role="img" aria-label="An illustrated tree on a moonlit hill"></canvas>
+        <div id="stardust" hidden></div>
+        <p id="sky-dedication" hidden>For Narges<span>✦</span></p>
+      </div>
+      <button id="star-game" type="button">✦ Catch stars</button>
       <figcaption id="season">Moonlit garden</figcaption>
       <button id="lantern" type="button">✧ Send a wish</button>
     </figure>
