@@ -257,3 +257,6 @@ dialog .signoff .persian { display: inline-block; margin-bottom: .28em; font-siz
   .sky-message { bottom: calc(20% + 77px); font-size: 17px; }
   .soundtrack { bottom: 20%; }
 }
+
+.tree-link { color: #f7c9a5; min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: .28em; }
+.scene-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

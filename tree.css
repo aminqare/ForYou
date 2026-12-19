@@ -1,0 +1,39 @@
+:root {
+  color-scheme: dark;
+  color: #fff0df;
+  background: #181427;
+  font: 16px Georgia, serif;
+  --mono: 12px ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: radial-gradient(ellipse at 50% 24%, #392544, transparent 68%); min-height: 100svh; }
+main { width: min(100% - 32px, 560px); margin: auto; padding: 22px 0 32px; }
+.back, figcaption, button, output { font: var(--mono); }
+.back { color: #f2bfac; text-decoration: none; display: inline-block; padding: 9px 0; }
+header { margin: 14px 0 20px; }
+h1 { margin: 0; font-size: clamp(52px, 11vw, 88px); font-weight: normal; letter-spacing: -.075em; line-height: .96; }
+h1 span { color: #eca9ab; }
+header p { color: #f5cebe; margin: 12px 0 0; font-size: 19px; }
+figure { margin: 0; background: #231b39; border: 1px solid #d5a5b84f; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px #0e091ac0; position: relative; }
+canvas { display: block; width: 100%; height: auto; }
+figcaption { position: absolute; bottom: 14px; left: 16px; color: #f8d2ba; }
+.panel { padding: 20px 0 0; }
+label { display: block; margin-bottom: 8px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.row > * { min-width: 0; }
+input, button { border: 1px solid #9a6f8c; color: inherit; background: #241a35; border-radius: 8px; min-height: 44px; padding: 8px 11px; }
+button { cursor: pointer; }
+button:hover, button:focus-visible { background: #513653; }
+form button, #share { background: #f3c7b1; border-color: #f3c7b1; color: #302036; }
+form button:hover, #share:hover { background: #ffddc6; }
+input[type=date] { flex: 1; width: 0; font: 16px system-ui, sans-serif; }
+#timeline { margin-top: 20px; }
+input[type=range], #share-url { width: 100%; accent-color: #f3c7b1; }
+input[type=range] { padding: 0; }
+output, #status { color: #f1c6be; }
+#status:empty { display: none; }
+#share-url { margin-top: 10px; }
+@media (max-width: 600px) {
+  canvas { max-height: 54svh; object-fit: contain; }
+}

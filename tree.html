@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#181427">
+  <meta name="robots" content="noindex">
+  <title>Our Tree · For Narges</title>
+  <link rel="stylesheet" href="tree.css">
+  <script type="module" src="tree.js"></script>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← For Narges</a>
+    <header>
+      <h1>Our tree<span>.</span></h1>
+      <p id="age" aria-live="polite">A tree for Amin and Narges.</p>
+    </header>
+    <figure>
+      <canvas width="380" height="420" role="img" aria-label="An illustrated tree on a moonlit hill"></canvas>
+      <figcaption id="season">Moonlit garden</figcaption>
+    </figure>
+    <section class="panel" aria-label="Tree controls">
+      <form>
+        <label for="planted">The day we got together</label>
+        <div class="row"><input id="planted" type="date" required><button>Plant our tree</button></div>
+      </form>
+      <div id="timeline" hidden>
+        <div class="row"><label for="years">Preview its growth</label><output for="years" id="preview-age"></output></div>
+        <input id="years" type="range" min="0" max="18263" value="0">
+        <div class="row actions"><button id="today" type="button">Back to today</button><button id="share" type="button">Copy our tree link</button></div>
+        <input id="share-url" aria-label="Shareable tree link" readonly hidden>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
