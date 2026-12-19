@@ -18,6 +18,11 @@ let tourIndex = -1;
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const sharedApi = 'https://foryou-data.aminqare.chatgpt.site/api/tree';
+const inviteStorageKey = 'for-you-invite';
+let invite;
+let saving = false;
+let readVersion = 0;
 let start;
 let preview;
 let displayed = 0;
@@ -223,32 +228,106 @@ function refresh() {
   if (frame === undefined && !document.hidden) frame = requestAnimationFrame(tick);
 }
 
-function load() {
-  stopTour();
-  const fromLink = new URL(location.href).searchParams.get('since');
-  let saved;
-  try { saved = localStorage.getItem('for-you-planted'); } catch {}
-  start = parseDate(fromLink) ?? parseDate(saved);
-  planted.value = start === undefined ? '' : new Date(start).toISOString().slice(0, 10);
-  preview = undefined;
-  refresh();
+function stored(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
 
-form.addEventListener('submit', event => {
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
+}
+
+function dateString(time) {
+  return new Date(time).toISOString().slice(0, 10);
+}
+
+async function sharedDate(method, key, date) {
+  const headers = { Authorization: 'Bearer ' + key };
+  if (method === 'PUT') headers['Content-Type'] = 'application/json';
+  const response = await fetch(sharedApi, {
+    method, headers,
+    body: method === 'PUT' ? JSON.stringify({ date }) : undefined,
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error('Shared date temporarily unavailable');
+  return (await response.json()).date;
+}
+
+async function load() {
+  if (saving) return;
+  const version = ++readVersion;
+  const url = new URL(location.href);
+  const incoming = new URLSearchParams(url.hash.slice(1)).get('garden');
+  const candidate = incoming ?? stored(inviteStorageKey);
+  const nextInvite = /^[a-f0-9]{64}$/.test(candidate ?? '') ? candidate : undefined;
+  invite = nextInvite;
+  const date = nextInvite
+    ? stored('for-you-date:' + nextInvite)
+    : url.searchParams.get('since') ?? stored('for-you-planted');
+  if (parseDate(date) !== start) {
+    stopTour();
+    start = parseDate(date);
+    preview = undefined;
+  }
+  planted.value = start === undefined ? '' : dateString(start);
+  refresh();
+  if (!nextInvite) return;
+  try {
+    const remote = await sharedDate('GET', nextInvite);
+    if (version !== readVersion) return;
+    const parsed = parseDate(remote);
+    if (parsed === undefined) return;
+    remember(inviteStorageKey, nextInvite);
+    remember('for-you-date:' + nextInvite, remote);
+    if (parsed !== start) {
+      stopTour();
+      start = parsed;
+      planted.value = remote;
+      preview = undefined;
+      refresh();
+    }
+  } catch {
+    if (version === readVersion) status.textContent = start === undefined
+      ? 'Could not open the shared tree. Reopen the invite to try again.'
+      : 'Showing the last saved date. Could not connect to your shared tree.';
+  }
+}
+
+async function saveShared(date) {
+  const key = invite ?? Array.from(crypto.getRandomValues(new Uint8Array(32)),
+    byte => byte.toString(16).padStart(2, '0')).join('');
+  await sharedDate('PUT', key, date);
+  invite = key;
+  remember(inviteStorageKey, key);
+  remember('for-you-date:' + key, date);
+  return key;
+}
+
+form.addEventListener('submit', async event => {
   event.preventDefault();
   const chosen = parseDate(planted.value);
-  if (chosen === undefined) return;
-  const url = new URL(location.href);
-  url.searchParams.set('since', planted.value);
-  history.pushState(null, '', url);
-  try { localStorage.setItem('for-you-planted', planted.value); } catch {}
-  stopTour();
-  start = chosen;
-  preview = undefined;
-  displayed = 0;
-  shareUrl.hidden = true;
-  status.textContent = 'Your tree is planted.';
-  refresh();
+  if (chosen === undefined || saving) return;
+  saving = true;
+  readVersion++;
+  form.querySelector('button').disabled = true;
+  status.textContent = 'Saving your shared date…';
+  try {
+    await saveShared(dateString(chosen));
+    const url = new URL(location.href);
+    url.searchParams.delete('since');
+    history.replaceState(null, '', url);
+    stopTour();
+    start = chosen;
+    preview = undefined;
+    displayed = 0;
+    shareUrl.hidden = true;
+    status.textContent = 'Date saved. Copy your invite link to open this tree on another device.';
+    refresh();
+  } catch {
+    status.textContent = 'Could not save the shared date. Try again in a moment.';
+  } finally {
+    saving = false;
+    form.querySelector('button').disabled = false;
+  }
 });
 
 function stopTour() {
@@ -293,20 +372,31 @@ document.querySelector('#today').addEventListener('click', () => {
   refresh();
 });
 document.querySelector('#share').addEventListener('click', async () => {
-  if (start === undefined) return;
-  const url = new URL(location.href);
-  url.searchParams.set('since', new Date(start).toISOString().slice(0, 10));
+  if (start === undefined || saving) return;
+  saving = true;
   try {
-    await navigator.clipboard.writeText(url.href);
-    status.textContent = 'Tree link copied.';
+    if (!invite) {
+      await saveShared(dateString(start));
+    }
+    const url = new URL('tree.html', location.href);
+    url.hash = new URLSearchParams({ garden: invite }).toString();
+    try {
+      await navigator.clipboard.writeText(url.href);
+      status.textContent = 'Private invite link copied.';
+    } catch {
+      shareUrl.value = url.href;
+      shareUrl.hidden = false;
+      shareUrl.select();
+      status.textContent = 'Copy the selected private invite link.';
+    }
   } catch {
-    shareUrl.value = url.href;
-    shareUrl.hidden = false;
-    shareUrl.select();
-    status.textContent = 'Copy the selected link to share your tree.';
+    status.textContent = 'Could not create your invite link. Try again in a moment.';
+  } finally {
+    saving = false;
   }
 });
 window.addEventListener('popstate', load);
+window.addEventListener('focus', () => { if (invite) load(); });
 document.addEventListener('visibilitychange', refresh);
 reducedMotion.addEventListener('change', refresh);
 load();
