@@ -69,24 +69,35 @@ function envelope() {
   ink.fillText('♥', 240, 253);
 }
 
-function writtenLetter() {
-  const blocks = [...letter.children];
-  let y = 78;
-  ink.fillStyle = '#ffe1b8';
+function dedication() {
   ink.textAlign = 'center';
-  for (const block of blocks) {
-    ink.font = block.tagName === 'H2' ? 'italic 26px Georgia' : '18px Georgia';
-    let row = '';
-    for (const word of block.textContent.trim().split(/\s+/)) {
-      const next = row ? row + ' ' + word : word;
-      if (row && ink.measureText(next).width > 325) {
-        ink.fillText(row, 240, y);
-        y += 26;
-        row = word;
-      } else row = next;
+  ink.fillStyle = '#ffdfac';
+  ink.font = 'italic 54px Georgia';
+  ink.fillText('narges, narges.', 240, 222);
+  ink.fillStyle = '#e9a5a1';
+  ink.font = '22px Georgia';
+  ink.fillText('Even on the longest night,', 240, 266);
+  ink.fillText('my heart finds you.', 240, 296);
+}
+
+function heart() {
+  const glow = ink.createLinearGradient(130, 130, 325, 322);
+  glow.addColorStop(0, '#ffd4b0');
+  glow.addColorStop(.46, '#ed8994');
+  glow.addColorStop(1, '#873853');
+  ink.strokeStyle = glow;
+  for (let ribbon = 0; ribbon < 9; ribbon++) {
+    ink.beginPath();
+    const scale = 6.6 - ribbon * .21;
+    for (let step = 0; step <= 160; step++) {
+      const a = step * tau / 160;
+      const x = 240 + scale * 16 * Math.sin(a) ** 3;
+      const y = 216 - scale * (13*Math.cos(a) - 5*Math.cos(2*a) - 2*Math.cos(3*a) - Math.cos(4*a));
+      if (step === 0) ink.moveTo(x, y);
+      else ink.lineTo(x, y);
     }
-    if (row) ink.fillText(row, 240, y);
-    y += 43;
+    ink.lineWidth = 2.4;
+    ink.stroke();
   }
 }
 
@@ -160,8 +171,13 @@ function narcissus() {
 
 if (ctx && ink) {
   const sealed = samples(envelope);
-  const words = samples(writtenLetter);
+  const words = samples(dedication);
   const flower = samples(narcissus);
+  const valentine = samples(heart);
+  for (const point of flower) {
+    const angle = (Math.atan2(point.y - 174, point.x - 240) + tau) % tau;
+    point.delay = point.y > 280 ? .06 : .18 + .34 * angle / tau;
+  }
   let frame;
   const hues = ['#ffe1a2', '#ec8995', '#afce98'];
 
@@ -180,10 +196,12 @@ if (ctx && ink) {
     for (let index = 0; index < count; index++) {
       const a = from[Math.floor(index * from.length / count)];
       const b = to[Math.floor(index * to.length / count)];
-      const delay = random(index + 2) * .27;
-      const t = ease((progress - delay) / .73);
+      const delay = to === flower && from !== flower
+        ? b.delay
+        : .27 * a.x / width;
+      const t = ease((progress - delay) / (1 - delay));
       const arc = Math.sin(t * Math.PI) * (17 + random(index + 600) * 51);
-      const angle = random(index + 800) * tau + t * 2;
+      const angle = a.y / height * tau + random(index + 800) * .65 + t * 3;
       const x = mix(a.x, b.x, t) + Math.cos(angle) * arc;
       const y = mix(a.y, b.y, t) + Math.sin(angle) * arc;
       const color = a.rgb.map((value, channel) => Math.round(mix(value, b.rgb[channel], t)));
@@ -213,6 +231,73 @@ if (ctx && ink) {
   }
   const envelopeStill = still(sealed);
   const flowerStill = still(flower);
+  const nameStill = still(script);
+  const nameInk = document.createElement('canvas');
+  nameInk.width = width;
+  nameInk.height = height;
+  ink.clearRect(0, 0, width, height);
+  dedication();
+  nameInk.getContext('2d').drawImage(mask, 0, 0);
+  const heartStill = still(valentine);
+
+  function display(snapshot) {
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(snapshot, 0, 0);
+  }
+
+  function candlelight(x, y, radius, strength) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = strength;
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    halo.addColorStop(0, '#ffc58a');
+    halo.addColorStop(.22, '#a44b38');
+    halo.addColorStop(1, 'transparent');
+    ctx.fillStyle = halo;
+    ctx.fillRect(x-radius, y-radius, radius*2, radius*2);
+    ctx.restore();
+  }
+
+  function orbit(seconds, opacity) {
+    ctx.save();
+    ctx.translate(240, 218);
+    ctx.rotate(-.33);
+    for (let trail = 0; trail < 30; trail++) {
+      const angle = seconds * .85 - trail * .021;
+      ctx.fillStyle = '#ffdbac';
+      ctx.globalAlpha = opacity * (1 - trail / 30) ** 2;
+      ctx.beginPath();
+      ctx.arc(154 * Math.cos(angle), 73 * Math.sin(angle), trail ? 1.5 : 3, 0, tau);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function openingScene(seconds) {
+    if (seconds < 3) {
+      display(envelopeStill);
+      candlelight(240, 245, 80, .17 + .4 * Math.sin(seconds * Math.PI / 3) ** 2);
+    } else if (seconds < 7) {
+      draw(sealed, script, (seconds - 3) / 4);
+    } else if (seconds < 11) {
+      display(nameStill);
+    } else if (seconds < 15) {
+      draw(script, valentine, (seconds - 11) / 4);
+    } else if (seconds < 17) {
+      display(heartStill);
+    } else if (seconds < 24) {
+      draw(valentine, flower, (seconds - 17) / 7);
+    } else {
+      display(flowerStill);
+    }
+    if (seconds > 6 && seconds < 12) {
+      ctx.globalAlpha = .9 * ease(seconds - 6) * (1 - ease(seconds - 11));
+      ctx.drawImage(nameInk, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+    orbit(seconds, ease((seconds - 10) / 4) * (1 - ease((seconds - 18) / 4)));
+    if (seconds > 21) candlelight(240, 174, 89, .32 * ease((seconds - 21) / 4));
+  }
 
   let onScreen = false;
   let lastTime;
@@ -228,9 +313,10 @@ if (ctx && ink) {
     // Give every phase screen time even if a tab was suspended or a frame was slow.
     elapsed += lastTime === undefined ? 0 : Math.min(64, now - lastTime);
     lastTime = now;
-    const duration = motion.matches ? 1800 : 5800;
+    const duration = motion.matches ? 5600 : 26000;
     if (elapsed >= duration) {
-      draw(flower);
+      display(flowerStill);
+      candlelight(240, 174, 89, .32);
       show('flower');
       action.textContent = 'Read your letter';
       status.textContent = 'An ivory narcissus for Narges.';
@@ -240,16 +326,14 @@ if (ctx && ink) {
     }
     if (motion.matches) {
       ctx.clearRect(0, 0, width, height);
-      const blend = ease((elapsed - 450) / 1000);
+      const blend = ease((elapsed - 900) / 3600);
       ctx.globalAlpha = 1 - blend;
       ctx.drawImage(envelopeStill, 0, 0);
       ctx.globalAlpha = blend;
       ctx.drawImage(flowerStill, 0, 0);
       ctx.globalAlpha = 1;
-    } else if (elapsed >= 2700) {
-      draw(script, flower, clamp((elapsed - 3100) / 2700));
-    } else if (elapsed >= 900) {
-      draw(sealed, script, clamp((elapsed - 900) / 1800));
+    } else {
+      openingScene(elapsed / 1000);
     }
     schedule();
   }

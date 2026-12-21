@@ -36,3 +36,15 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffb4b8; outline-offs
 }
 
 #replay { color: #efbdad; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-state="flower"] canvas {
+    transform-origin: 50% 91%;
+    animation: flower-sway 8s ease-in-out infinite;
+  }
+  @keyframes flower-sway {
+    0%, 100% { transform: rotate(0); }
+    30% { transform: rotate(.85deg); }
+    75% { transform: rotate(-.65deg); }
+  }
+}
