@@ -202,28 +202,77 @@ if (ctx && ink) {
   const actions = document.querySelector('.actions');
   const script = words.length ? words : sealed;
 
+  const replay = document.querySelector('#replay');
+  function still(shape) {
+    draw(shape);
+    const snapshot = document.createElement('canvas');
+    snapshot.width = width;
+    snapshot.height = height;
+    snapshot.getContext('2d').drawImage(canvas, 0, 0);
+    return snapshot;
+  }
+  const envelopeStill = still(sealed);
+  const flowerStill = still(flower);
+
+  let onScreen = false;
+  let lastTime;
+  let elapsed;
+  function schedule() {
+    if (stage.dataset.state === 'opening' && onScreen && !document.hidden && frame === undefined) {
+      frame = requestAnimationFrame(animate);
+    }
+  }
+  function animate(now) {
+    frame = undefined;
+    if (document.hidden || !onScreen) return;
+    // Give every phase screen time even if a tab was suspended or a frame was slow.
+    elapsed += lastTime === undefined ? 0 : Math.min(64, now - lastTime);
+    lastTime = now;
+    const duration = motion.matches ? 1800 : 5800;
+    if (elapsed >= duration) {
+      draw(flower);
+      show('flower');
+      action.textContent = 'Read your letter';
+      status.textContent = 'An ivory narcissus for Narges.';
+      replay.hidden = false;
+      actions.hidden = false;
+      return;
+    }
+    if (motion.matches) {
+      ctx.clearRect(0, 0, width, height);
+      const blend = ease((elapsed - 450) / 1000);
+      ctx.globalAlpha = 1 - blend;
+      ctx.drawImage(envelopeStill, 0, 0);
+      ctx.globalAlpha = blend;
+      ctx.drawImage(flowerStill, 0, 0);
+      ctx.globalAlpha = 1;
+    } else if (elapsed >= 2700) {
+      draw(script, flower, clamp((elapsed - 3100) / 2700));
+    } else if (elapsed >= 900) {
+      draw(sealed, script, clamp((elapsed - 900) / 1800));
+    }
+    schedule();
+  }
   function playOpening() {
     actions.hidden = true;
     show('opening');
     draw(sealed);
-    const start = performance.now();
-    function animate(now) {
-      const elapsed = now - start;
-      if (!motion.matches && elapsed < 5800) {
-        if (elapsed >= 2700) draw(script, flower, clamp((elapsed - 3100) / 2700));
-        else if (elapsed >= 900) draw(sealed, script, clamp((elapsed - 900) / 1800));
-        frame = requestAnimationFrame(animate);
-        return;
-      }
-      draw(flower);
-      show('flower');
-      frame = undefined;
-      action.textContent = 'Read your letter';
-      status.textContent = 'An ivory narcissus for Narges.';
-      actions.hidden = false;
-    }
-    frame = requestAnimationFrame(animate);
+    elapsed = 0;
+    lastTime = undefined;
+    schedule();
   }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      lastTime = undefined;
+      schedule();
+    }).observe(canvas);
+  } else onScreen = true;
+  document.addEventListener('visibilitychange', () => {
+    lastTime = undefined;
+    schedule();
+  });
+  replay.addEventListener('click', playOpening);
 
   action.addEventListener('click', () => {
     if (frame !== undefined) return;
@@ -231,6 +280,7 @@ if (ctx && ink) {
       playOpening();
     } else {
       show('letter');
+      replay.hidden = true;
       action.textContent = 'Watch it bloom again';
       status.textContent = '';
       letter.focus({ preventScroll: true });

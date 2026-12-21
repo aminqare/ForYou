@@ -30,7 +30,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffb4b8; outline-offs
 .stage[data-state="opening"] canvas { animation: appear .8s ease-out both; }
 .actions { animation: appear .45s ease-out both; }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
-@media (scripting: enabled) { .stage:not([data-state]) article { display: none; } }
+.stage:not([data-state]) canvas { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .stage[data-state="opening"] canvas, .actions { animation: none; }
 }
+
+#replay { color: #efbdad; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 4px; }
