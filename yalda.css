@@ -26,3 +26,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid #ffb4b8; outline-offs
 #status:empty { display: none; }
 @media(max-width: 430px) { header { margin-top: 12px; } article p { font-size: 16px; } }
 @media(prefers-reduced-motion: reduce) { .stage[data-state="letter"] article { animation: none; } }
+
+.stage[data-state="opening"] canvas { animation: appear .8s ease-out both; }
+.actions { animation: appear .45s ease-out both; }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@media (scripting: enabled) { .stage:not([data-state]) article { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-state="opening"] canvas, .actions { animation: none; }
+}

@@ -176,7 +176,7 @@ if (ctx && ink) {
       ctx.fillText(i % 11 ? '·' : '+', random(i + 100) * width, random(i + 340) * height);
     }
     ctx.globalAlpha = 1;
-    const count = Math.max(from.length, to.length);
+    const count = 3000;
     for (let index = 0; index < count; index++) {
       const a = from[Math.floor(index * from.length / count)];
       const b = to[Math.floor(index * to.length / count)];
@@ -199,22 +199,28 @@ if (ctx && ink) {
     letter.hidden = state !== 'letter';
   }
 
-  function bloom() {
-    show('bloom');
-    action.disabled = true;
-    action.textContent = 'The letter is blooming…';
-    const begin = performance.now();
+  const actions = document.querySelector('.actions');
+  const script = words.length ? words : sealed;
+
+  function playOpening() {
+    actions.hidden = true;
+    show('opening');
+    draw(sealed);
+    const start = performance.now();
     function animate(now) {
-      const progress = motion.matches ? 1 : clamp((now - begin) / 2650);
-      draw(words.length ? words : sealed, flower, progress);
-      if (progress < 1) frame = requestAnimationFrame(animate);
-      else {
-        frame = undefined;
-        action.disabled = false;
-        action.textContent = 'Read the letter again';
-        status.textContent = 'An ivory narcissus for Narges.';
-        action.focus({ preventScroll: true });
+      const elapsed = now - start;
+      if (!motion.matches && elapsed < 5800) {
+        if (elapsed >= 2700) draw(script, flower, clamp((elapsed - 3100) / 2700));
+        else if (elapsed >= 900) draw(sealed, script, clamp((elapsed - 900) / 1800));
+        frame = requestAnimationFrame(animate);
+        return;
       }
+      draw(flower);
+      show('flower');
+      frame = undefined;
+      action.textContent = 'Read your letter';
+      status.textContent = 'An ivory narcissus for Narges.';
+      actions.hidden = false;
     }
     frame = requestAnimationFrame(animate);
   }
@@ -222,15 +228,15 @@ if (ctx && ink) {
   action.addEventListener('click', () => {
     if (frame !== undefined) return;
     if (stage.dataset.state === 'letter') {
-      bloom();
+      playOpening();
     } else {
-      draw(sealed);
       show('letter');
-      action.textContent = 'Let the letter bloom';
+      action.textContent = 'Watch it bloom again';
       status.textContent = '';
+      letter.focus({ preventScroll: true });
     }
   });
-  show('sealed');
-  draw(sealed);
-  document.querySelector('.actions').hidden = false;
+  playOpening();
+} else {
+  stage.dataset.state = "letter";
 }
