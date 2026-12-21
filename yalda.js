@@ -101,72 +101,110 @@ function heart() {
   }
 }
 
-function narcissus() {
-  const stem = ink.createLinearGradient(213, 0, 255, 0);
+function narcissus(paper = ink, opening = 1) {
+  const stem = paper.createLinearGradient(213, 0, 255, 0);
   stem.addColorStop(0, '#345a44');
   stem.addColorStop(.65, '#7ca976');
   stem.addColorStop(1, '#b4bf77');
-  ink.strokeStyle = stem;
-  ink.lineCap = 'round';
-  ink.lineWidth = 8;
-  ink.beginPath();
-  ink.moveTo(229, 410);
-  ink.bezierCurveTo(250, 340, 221, 273, 240, 187);
-  ink.stroke();
+  paper.strokeStyle = stem;
+  paper.lineCap = 'round';
+  paper.lineWidth = 8;
+  paper.beginPath();
+  paper.moveTo(229, 410);
+  paper.bezierCurveTo(250, 340, 221, 273, 240, 187);
+  paper.stroke();
   for (const [side, y, reach] of [[-1, 393, 104], [1, 370, 117], [-1, 349, 57]]) {
-    ink.beginPath();
-    ink.moveTo(234, y);
-    ink.quadraticCurveTo(229 + side * reach * .77, y - 22, 234 + side * reach, y - 110);
-    ink.quadraticCurveTo(231 + side * reach * .22, y - 91, 234, y);
-    ink.fillStyle = stem;
-    ink.fill();
+    paper.beginPath();
+    paper.moveTo(234, y);
+    paper.quadraticCurveTo(229 + side * reach * .77, y - 22, 234 + side * reach, y - 110);
+    paper.quadraticCurveTo(231 + side * reach * .22, y - 91, 234, y);
+    const blade = paper.createLinearGradient(234, y, 234 + side * reach, y - 110);
+    blade.addColorStop(0, '#385746');
+    blade.addColorStop(.53, '#709073');
+    blade.addColorStop(.82, '#96a978');
+    blade.addColorStop(1, '#c0c18a');
+    paper.fillStyle = blade;
+    paper.fill();
+    paper.strokeStyle = '#d7dba280';
+    paper.lineWidth = 1;
+    paper.beginPath();
+    paper.moveTo(234, y);
+    paper.quadraticCurveTo(233 + side * reach * .57, y - 63, 234 + side * reach, y - 110);
+    paper.stroke();
   }
   for (let petal = 0; petal < 6; petal++) {
-    ink.save();
-    ink.translate(240, 174);
-    ink.rotate(petal * tau / 6 - .19);
-    const ivory = ink.createLinearGradient(0, -15, 0, -115);
+    paper.save();
+    paper.translate(240, 174);
+    const unfold = ease((opening - petal * .06) / .7);
+    paper.rotate(petal * tau / 6 - .19 + (1 - unfold) * .42);
+    paper.scale(.15 + .85 * unfold, .36 + .64 * unfold);
+    const ivory = paper.createLinearGradient(0, -15, 0, -115);
     ivory.addColorStop(0, '#bf995b');
     ivory.addColorStop(.42, petal % 2 ? '#edcba6' : '#fff0c7');
     ivory.addColorStop(.86, '#fff4dc');
     ivory.addColorStop(1, '#edbea1');
-    ink.beginPath();
-    ink.moveTo(-12, -18);
-    ink.bezierCurveTo(-57, -51, -38, -100, -2, -119 - (petal % 2) * 7);
-    ink.bezierCurveTo(26, -112, 57, -61, 14, -17);
-    ink.closePath();
-    ink.fillStyle = ivory;
-    ink.fill();
-    ink.strokeStyle = '#fff1d2';
-    ink.lineWidth = 1.5;
-    ink.stroke();
-    ink.restore();
+    paper.beginPath();
+    paper.moveTo(-12, -18);
+    paper.bezierCurveTo(-57, -51, -38, -100, -2, -119 - (petal % 2) * 7);
+    paper.bezierCurveTo(26, -112, 57, -61, 14, -17);
+    paper.closePath();
+    paper.fillStyle = ivory;
+    paper.fill();
+    paper.strokeStyle = '#fff1d2';
+    paper.lineWidth = 1.5;
+    paper.stroke();
+    paper.clip();
+    for (let rib = -4; rib <= 4; rib++) {
+      paper.beginPath();
+      paper.moveTo(0, -18);
+      paper.bezierCurveTo(rib * 3, -44, rib * 11 - 5, -81, rib * 3 - 2, -121);
+      paper.lineWidth = rib === 0 ? 1.6 : .85;
+      paper.strokeStyle = rib % 2 ? '#aa73604a' : '#fffdf3b3';
+      paper.stroke();
+    }
+    paper.restore();
   }
-  const trumpet = ink.createRadialGradient(237, 178, 4, 240, 174, 49);
+  paper.save();
+  paper.translate(240, 174);
+  const cup = .36 + .64 * ease((opening - .28) / .72);
+  paper.scale(cup, cup);
+  paper.translate(-240, -174);
+  const trumpet = paper.createRadialGradient(237, 178, 4, 240, 174, 49);
   trumpet.addColorStop(0, '#843323');
   trumpet.addColorStop(.40, '#bc581e');
   trumpet.addColorStop(.76, '#ffbd53');
   trumpet.addColorStop(1, '#ffe091');
-  ink.beginPath();
+  paper.beginPath();
   for (let i = 0; i <= 96; i++) {
     const angle = i / 96 * tau;
     const radius = 43 + 3.5 * Math.cos(angle * 11);
     const x = 240 + radius * Math.cos(angle);
     const y = 174 + radius * .86 * Math.sin(angle);
-    if (i) ink.lineTo(x, y);
-    else ink.moveTo(x, y);
+    if (i) paper.lineTo(x, y);
+    else paper.moveTo(x, y);
   }
-  ink.closePath();
-  ink.fillStyle = trumpet;
-  ink.fill();
-  ink.strokeStyle = '#ffce74';
-  ink.lineWidth = 2;
-  ink.stroke();
+  paper.closePath();
+  paper.fillStyle = trumpet;
+  paper.fill();
+  paper.strokeStyle = '#ffce74';
+  paper.lineWidth = 2;
+  paper.stroke();
   for (let i = 0; i < 7; i++) {
     const angle = i / 7 * tau;
-    ink.fillStyle = '#ffe391';
-    ink.fillRect(238 + 12 * Math.cos(angle), 172 + 9 * Math.sin(angle), 4, 5);
+    paper.fillStyle = '#ffe391';
+    const tipX = 240 + 14 * Math.cos(angle);
+    const tipY = 174 + 10 * Math.sin(angle);
+    paper.beginPath();
+    paper.moveTo(240, 180);
+    paper.quadraticCurveTo(tipX, 176, tipX, tipY);
+    paper.strokeStyle = '#ffd487';
+    paper.lineWidth = 1.2;
+    paper.stroke();
+    paper.beginPath();
+    paper.ellipse(tipX, tipY, 2, 3.4, angle, 0, tau);
+    paper.fill();
   }
+  paper.restore();
 }
 
 if (ctx && ink) {
@@ -239,6 +277,8 @@ if (ctx && ink) {
   dedication();
   nameInk.getContext('2d').drawImage(mask, 0, 0);
   const heartStill = still(valentine);
+  const bloomPortrait = still(flower);
+  narcissus(bloomPortrait.getContext('2d'));
 
   function display(snapshot) {
     ctx.clearRect(0, 0, width, height);
@@ -296,7 +336,27 @@ if (ctx && ink) {
       ctx.globalAlpha = 1;
     }
     orbit(seconds, ease((seconds - 10) / 4) * (1 - ease((seconds - 18) / 4)));
-    if (seconds > 21) candlelight(240, 174, 89, .32 * ease((seconds - 21) / 4));
+    if (seconds > 21) {
+      const bloom = clamp((seconds - 21) / 6);
+      ctx.save();
+      ctx.globalAlpha = ease(bloom * 2);
+      narcissus(ctx, bloom);
+      ctx.restore();
+      candlelight(240, 174, 68, .24 * ease(bloom));
+      // A few grains lift out of the trumpet once the petals have opened.
+      for (let grain = 0; grain < 22; grain++) {
+        const drift = clamp((seconds - 24 - random(grain + 73) * 2) / 3.5);
+        const angle = Math.PI * (1.12 + .76 * random(grain + 95));
+        const reach = drift * (35 + 80 * random(grain + 166));
+        ctx.globalAlpha = .85 * Math.sin(Math.PI * drift);
+        ctx.fillStyle = '#ffe4a5';
+        ctx.beginPath();
+        ctx.arc(240 + reach * Math.cos(angle) + 5 * Math.sin(drift * tau),
+          174 + reach * Math.sin(angle), 1 + random(grain + 11), 0, tau);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
   let onScreen = false;
@@ -313,10 +373,10 @@ if (ctx && ink) {
     // Give every phase screen time even if a tab was suspended or a frame was slow.
     elapsed += lastTime === undefined ? 0 : Math.min(64, now - lastTime);
     lastTime = now;
-    const duration = motion.matches ? 5600 : 26000;
+    const duration = motion.matches ? 5600 : 30000;
     if (elapsed >= duration) {
-      display(flowerStill);
-      candlelight(240, 174, 89, .32);
+      display(bloomPortrait);
+      candlelight(240, 174, 68, .24);
       show('flower');
       action.textContent = 'Read your letter';
       status.textContent = 'An ivory narcissus for Narges.';
@@ -330,7 +390,7 @@ if (ctx && ink) {
       ctx.globalAlpha = 1 - blend;
       ctx.drawImage(envelopeStill, 0, 0);
       ctx.globalAlpha = blend;
-      ctx.drawImage(flowerStill, 0, 0);
+      ctx.drawImage(bloomPortrait, 0, 0);
       ctx.globalAlpha = 1;
     } else {
       openingScene(elapsed / 1000);
