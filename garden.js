@@ -65,11 +65,79 @@ function draw(){
     narcissus(0,0,zoom*10,t,0)
     ctx.restore();ctx.globalAlpha=1
   }
-  title.style.opacity=ease((t-29)/4)
-  title.style.transform='translateY('+18*(1-ease((t-29)/4))+'px)'
+  sunlight(w,h,t)
+  breeze(w,h,t)
   magic(w,h,t)
+  dedication(w,h,t)
 }
 const tau=Math.PI*2, {sin,cos}=Math
+function sunlight(w,h,t){
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  ctx.translate(w*(.15+.09*sin(t*.32)),-h*.13)
+  const light=ctx.createLinearGradient(0,0,0,h*.92)
+  light.addColorStop(0,'#ffcb71aa')
+  light.addColorStop(1,'#ffbc5000')
+  ctx.fillStyle=light
+  for(let i=0;i<9;i++){
+    ctx.save()
+    ctx.rotate(.38-i*.16+.055*sin(i+t*.42))
+    ctx.globalAlpha=.07+.06*sin(i+t*.62)
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-h*.09,h);ctx.lineTo(h*.05,h);ctx.fill()
+    ctx.restore()
+  }
+  glow(0,0,h*.58,'#ffb45177')
+  ctx.restore()
+}
+const driftingPetal=new Path2D('M-1 0 Q-.65 -1 .47 -.48 Q.9 -.4 1 0 Q.13 .98 -1 0')
+function breeze(w,h,t){
+  const m=Math.min(w,h)
+  ctx.save()
+  for(let i=0;i<19;i++){
+    const p=(i*.618+t*(.036+.002*i))%1
+    const x=w*(.5+.46*sin(i*7+p*3)+.075*sin(t+i)),y=h*(1.2*p-.1)
+    const r=m*(.008+.024*(i%4)/3)
+    ctx.save()
+    ctx.globalAlpha=(.28+.58*Math.abs(cos(t+i)))*ease((t-3)/3)*ease((Math.abs(x/w-.5)-.12)/.15)
+    ctx.translate(x,y);ctx.rotate(i+t*(.5+i*.06))
+    ctx.scale(r,r*(.58+.42*sin(t*2+i)))
+    const g=ctx.createLinearGradient(0,-.55,0,.5)
+    g.addColorStop(0,'#fffbe8');g.addColorStop(.55,'#ffdfaf');g.addColorStop(1,'#cc7764')
+    ctx.fillStyle=g;ctx.fill(driftingPetal)
+    ctx.restore()
+  }
+  ctx.restore()
+}
+const strokes=[...title.querySelectorAll('path')].map(path=>({path,size:path.getTotalLength()}))
+const pen=title.querySelector('circle')
+const total=strokes.reduce((sum,s)=>sum+s.size,0)
+function dedication(w,h,t){
+  const f=ease((t-30)/5)
+  title.style.opacity=ease((t-29.85)/.55)
+  let distance=total*f, p
+  for(const {path,size} of strokes){
+    path.style.strokeDashoffset=1-Math.max(0,Math.min(distance/size,1))
+    path.style.visibility=distance>0?'visible':'hidden'
+    if(!p && distance<=size)p=path.getPointAtLength(distance)
+    distance-=size
+  }
+  if(!p)p=strokes.at(-1).path.getPointAtLength(total)
+  if(t<29 || t>=36){pen.style.opacity=0;return}
+
+  pen.setAttribute('cx',p.x);pen.setAttribute('cy',p.y)
+  pen.style.opacity=1-ease((t-34.6)/.4)
+  const b=title.getBoundingClientRect(),ratio=w/innerWidth
+  const x=(b.left+p.x*b.width/300)*ratio,y=(b.top+p.y*b.height/90)*ratio
+  const a=ease(t-29)
+  ctx.save()
+  ctx.globalAlpha=1-ease((t-34)/1.5)
+  for(let j=0;j<44;j++){
+    const r=Math.min(w,h)*(.015+.08*(1-a))*sin(j*3.1+t)
+    const px=w*.5+(x-w*.5)*a+r*cos(j+t*3),py=h*.605+(y-h*.605)*a+r*sin(j+t*3)
+    glow(px,py,w*.012,'#ffcc54aa')
+  }
+  ctx.restore()
+}
 function oval(x,y,a,b,color){
   ctx.fillStyle=color
   ctx.beginPath();ctx.ellipse(x,y,a,b,0,0,tau);ctx.fill()
@@ -101,6 +169,12 @@ function narcissus(x,y,size,t,phase){
     for(let k=-6;k<=6;k++){
       ctx.beginPath();ctx.moveTo(0,-.12);ctx.quadraticCurveTo(k*.064,-.6,k*.024,-.92+.021*Math.abs(k));ctx.stroke()
     }
+    if(i%2===0){
+      const x=.09,y=-.64
+      oval(x,y,.044,.049,'#99643166')
+      oval(x,y-.009,.04,.043,'#fffdea99')
+      oval(x-.014,y-.026,.013,.012,'white')
+    }
     ctx.restore()
   }
   ctx.scale(.32+.68*open,.32+.68*open)
@@ -122,9 +196,10 @@ function narcissus(x,y,size,t,phase){
 }
 const wing=new Path2D('M0 0 C.18 -.65 1.24 -1.32 1.15 -.77 Q1.09 -.13 .72 .03 C1.04 .36 .62 .88 .32 .66 Q.08 .48 0 0')
 function butterfly(x,y,size,angle,t,i){
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size,size)
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle*.74+.15*sin(t*4+i));ctx.scale(size,size)
   for(const side of [-1,1]){
-    ctx.save();ctx.scale(side*(.6+.38*sin(17*t+i+2*sin(4*t))),1)
+    const rest=i===0?ease((t-3.5)/.5)*(1-ease((t-5)/.4)):0
+    ctx.save();ctx.scale(side*(.63+.34*sin(17*t+i+2*sin(4*t))*(1-rest)+rest*.25),1)
     const g=ctx.createLinearGradient(.08,0,1,0)
     g.addColorStop(0,'#472331');g.addColorStop(.4,['#ff921b','#ffefc3','#f78d8c','#92e9df'][i%4]);g.addColorStop(1,'#ffedac')
     ctx.fillStyle=g;ctx.fill(wing);ctx.strokeStyle='#321c26';ctx.lineWidth=.085;ctx.stroke(wing)
@@ -192,18 +267,18 @@ function tick(now){
   if(last!=null)elapsed+=Math.min(100,now-last)
   last=now
   draw()
-  if(elapsed>=33000)control.textContent='replay'
+  if(elapsed>=36000)control.textContent='replay'
   frame=requestAnimationFrame(tick)
 }
 function run(){
   cancelAnimationFrame(frame)
   last=null
-  if(reduced.matches){elapsed=33000;control.hidden=true;draw();return}
+  if(reduced.matches){elapsed=36000;control.hidden=true;draw();return}
   control.hidden=false
   if(!paused&&!document.hidden)frame=requestAnimationFrame(tick)
 }
 control.onclick=()=>{
-  if(elapsed>=33000){elapsed=0;paused=false}
+  if(elapsed>=36000){elapsed=0;paused=false}
   else paused=!paused
   control.textContent=paused?'play':'pause'
   run()
