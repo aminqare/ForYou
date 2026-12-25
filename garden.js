@@ -163,6 +163,19 @@ function magic(w,h,t){
       }
       return [x,y]
     }
+    if(i<2 && t>23 && t<32){
+      ctx.save()
+      ctx.globalAlpha=.92*ease((t-23)/2)*(1-ease((t-29)/3))
+      ctx.beginPath()
+      for(let j=0;j<=120;j++){
+        const [u,v]=path(23+Math.min(6,t-23)*j/120)
+        ctx.lineTo(u,v)
+      }
+      ctx.shadowColor='#ffad25';ctx.shadowBlur=m*.017
+      ctx.strokeStyle='#ffae4077';ctx.lineWidth=m*.011;ctx.stroke()
+      ctx.strokeStyle='#fff9cb';ctx.lineWidth=m*.0035;ctx.stroke()
+      ctx.restore()
+    }
     const [x,y]=path(t), [px,py]=path(t-.06)
     const size=m*(i===0?.045+.067*(1-ease((t-5)/5)):i===1?.047:.031)*(i?ease((t-6-i*2)/3):1)
     if(!size)continue
